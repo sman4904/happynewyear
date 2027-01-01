@@ -371,7 +371,9 @@
 
         if (cw < 2 || ch < 2) return false;
 
-        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        /* Cap pixel ratio at 1.5 to cut fill-rate load ~44% on HiDPI displays
+           with zero noticeable softness on additive glows and night skyline. */
+        const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
 
         if (cw !== w || ch !== h || ratio !== dpr) {
             w = cw;
@@ -854,35 +856,35 @@
     }
 
     function spawnAmbientBurst() {
-        if (w < 2 || h < 2) return;
+        if (w < 2 || h < 2 || ambientBursts.length >= 9) return;
 
-        const scale = clamp(Math.min(w, h) / 800, 0.55, 1.1);
+        const scale = clamp(Math.min(w, h) / 760, 0.62, 1.25);
         const palette = pick(AMBIENT_PALETTE);
         const x = w * rand(0.05, 0.95);
-        const y = h * rand(0.06, 0.46);
+        const y = h * rand(0.06, 0.5);
         const count = 14 + ((Math.random() * 6) | 0);
         const sparks = [];
 
         for (let i = 0; i < count; i++) {
             sparks.push({
-                angle: (i / count) * TAU + rand(-0.28, 0.28),
-                spread: rand(0.55, 1),
-                speed: rand(0.72, 1),
-                size: rand(1.1, 2),
-                tw: rand(7, 13),
+                angle: (i / count) * TAU + rand(-0.24, 0.24),
+                spread: rand(0.6, 1.05),
+                speed: rand(0.75, 1.05),
+                size: rand(1.5, 2.8),
+                tw: rand(7, 12),
                 ph: rand(0, TAU),
-                color: Math.random() < 0.3 ? palette[1] : palette[0]
+                color: Math.random() < 0.34 ? palette[1] : palette[0]
             });
         }
 
         ambientBursts.push({
             x: x,
             y: y,
-            startX: x + rand(-12, 12) * scale,
-            startY: y + h * rand(0.05, 0.1),
-            radius: rand(26, 56) * scale,
-            riseDur: rand(0.24, 0.42),
-            life: rand(1.05, 1.75),
+            startX: x + rand(-16, 16) * scale,
+            startY: y + h * rand(0.08, 0.14),
+            radius: rand(46, 94) * scale,
+            riseDur: rand(0.28, 0.44),
+            life: rand(1.2, 1.85),
             age: 0,
             color: palette[0],
             color2: palette[1],
@@ -895,8 +897,8 @@
 
         if (now >= ambientSpawnAt) {
             spawnAmbientBurst();
-            if (Math.random() < 0.18) spawnAmbientBurst();
-            ambientSpawnAt = now + rand(0.6, 1.7);
+            if (Math.random() < 0.38) spawnAmbientBurst();
+            ambientSpawnAt = now + rand(0.38, 0.85);
         }
 
         for (let i = ambientBursts.length - 1; i >= 0; i--) {
@@ -942,19 +944,19 @@
 
             drawGlow(
                 ctx, b.color, b.x, b.y,
-                b.radius * (0.5 + 0.7 * easeOut(t)), 0.4 * flash
+                b.radius * (0.55 + 0.78 * easeOut(t)), 0.52 * flash
             );
 
             for (let k = 0; k < b.sparks.length; k++) {
                 const sp = b.sparks[k];
                 const dist = b.radius * easeOut(t) * sp.spread * sp.speed;
                 const px = b.x + Math.cos(sp.angle) * dist;
-                const py = b.y + Math.sin(sp.angle) * dist + 10 * t * t;
+                const py = b.y + Math.sin(sp.angle) * dist + 14 * t * t;
                 const twinkle = 0.6 + 0.4 * Math.sin(t * sp.tw + sp.ph);
-                const alpha = fade * twinkle * 0.62;
-                const size = sp.size * (1 - t * 0.45);
+                const alpha = fade * twinkle * 0.78;
+                const size = sp.size * (1 - t * 0.42);
 
-                drawGlow(ctx, sp.color, px, py, size * 3, alpha);
+                drawGlow(ctx, sp.color, px, py, size * 3.4, alpha);
             }
         }
 
@@ -969,6 +971,8 @@
     ------------------------------------- */
 
     function addSpark(o) {
+        /* Cap simultaneous sparks so rapid bursts never drop frames */
+        if (sparks.length >= 520) return null;
         const x = o.x;
         const y = o.y;
 

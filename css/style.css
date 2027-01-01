@@ -659,6 +659,12 @@ p {
 #note-screen {
     text-align: center;
 
+    /* Lock the scene box so the Yi Peng gradient and 3D lantern sky
+       stay pinned seamlessly behind the scrolling personal note —
+       never cutting off at a horizontal seam. */
+    overflow: hidden;
+    padding: 0;
+
     /* Dedicated Yi Peng twilight sky (deep blue-hour indigo zenith melting
        into warm amber festival haze from thousands of lanterns below).
        Scoped strictly to Scene 2 so every other scene stays unchanged. */
@@ -668,6 +674,44 @@ p {
         radial-gradient(ellipse 68% 46% at 82% 70%, rgba(255, 146, 68, 0.14) 0%, transparent 62%),
         radial-gradient(ellipse 80% 56% at 50% 18%, rgba(36, 58, 138, 0.38) 0%, transparent 68%),
         linear-gradient(180deg, #0b143c 0%, #122058 34%, #1f2b62 66%, #332752 88%, #472c44 100%);
+}
+
+/* Full-screen scroll overlay sitting above the pinned lantern sky.
+   Pointer events stay off until the note is revealed so tapping the
+   unlit 3D lantern works unobstructed. */
+
+.note-scroll {
+    position: relative;
+    z-index: 3;
+
+    width: 100%;
+    height: 100%;
+
+    display: flex;
+    justify-content: center;
+    align-items: safe center;
+
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+
+    padding:
+        clamp(72px, 11vh, 96px)
+        clamp(16px, 5vw, 72px)
+        clamp(32px, 5vh, 56px);
+
+    pointer-events: none;
+}
+
+.note-scroll::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+}
+
+#note-screen:has(.note-content.note-visible) .note-scroll {
+    pointer-events: auto;
 }
 
 .note-content {
@@ -695,6 +739,7 @@ p {
     opacity: 1;
     visibility: visible;
     transform: translateY(0) rotateX(0deg);
+    pointer-events: auto;
 }
 
 /* Glass note with real depth: layered light, crisp edge, lifted shadow */

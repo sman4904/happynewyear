@@ -281,12 +281,14 @@
             </div>
 
 
-            <!-- Personal note appears after lantern animation -->
+            <!-- Personal note scrolls cleanly over the pinned 3D lantern sky -->
 
-            <div
-                class="note-content"
-                id="note-content"
-            >
+            <div class="note-scroll">
+
+                <div
+                    class="note-content"
+                    id="note-content"
+                >
 
                 <p class="scene-subtitle">
                     I WROTE YOU SOMETHING
@@ -337,6 +339,8 @@
                     <span aria-hidden="true">♡</span>
 
                 </button>
+
+                </div>
 
             </div>
 
@@ -715,7 +719,8 @@ aria-hidden="true"
                                 <img
                                     src="assets/images/reveal-photo.jpg"
                                     alt="A special photograph"
-                                    loading="lazy"
+                                    loading="eager"
+                                    decoding="async"
                                 >
 
                             </div>

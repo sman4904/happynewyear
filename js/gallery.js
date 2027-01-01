@@ -725,5 +725,30 @@
         }
     });
 
+    /* Quietly preload & decode all ending photos while the visitor is
+       enjoying the earlier scenes so Scenes 6 & 7 open instantaneously. */
+    const preloadedImages = [];
+    function preloadAllPhotos() {
+        const urls = [
+            "assets/images/reveal-photo.jpg",
+            ...CONFIG.memories.map(m => m.image)
+        ];
+        const unique = Array.from(new Set(urls));
+        unique.forEach(src => {
+            const img = new Image();
+            img.decoding = "async";
+            img.src = src;
+            if (typeof img.decode === "function") {
+                img.decode().catch(() => {});
+            }
+            preloadedImages.push(img);
+        });
+    }
+
     initializeGallery();
+    if ("requestIdleCallback" in window) {
+        window.requestIdleCallback(preloadAllPhotos, { timeout: 1500 });
+    } else {
+        window.setTimeout(preloadAllPhotos, 350);
+    }
 })();

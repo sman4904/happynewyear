@@ -923,20 +923,20 @@
             });
         }
 
-        /* 96 3D floating lanterns in 3 atmospheric tiers (far, mid, near) */
-        const total = 96;
+        /* 44 3D floating lanterns — clean, dreamy, uncrowded festival sky */
+        const total = 44;
         for (let i = 0; i < total; i++) {
             let z, xSpread;
-            if (i < 48) {
-                // Far festival river — dense sea of tiny golden lights
+            if (i < 22) {
+                // Far festival river — subtle distant golden lights
                 z = 4.6 + Math.random() * 4.2;
-                xSpread = 2.6;
-            } else if (i < 82) {
+                xSpread = 2.55;
+            } else if (i < 38) {
                 // Midground — clearly cylindrical drifting amber lanterns
                 z = 2.1 + Math.random() * 2.5;
                 xSpread = 2.15;
             } else {
-                // Near foreground — larger detailed lanterns framing the sides
+                // Near foreground — 6 larger lanterns framing the edges
                 z = 0.95 + Math.random() * 1.15;
                 xSpread = 1.95;
             }

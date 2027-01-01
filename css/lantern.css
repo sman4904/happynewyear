@@ -7,8 +7,13 @@
    ========================================================= */
 
 .lantern-stage {
+    /* Locked cleanly to #note-screen's non-scrolling viewport frame so
+       the floating 3D lantern sky fills the entire screen from top to
+       bottom with zero seam while .note-scroll moves above it. */
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
     z-index: 1 !important;
     overflow: hidden;
     pointer-events: none;
