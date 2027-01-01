@@ -41,6 +41,8 @@
     const mainLantern = document.getElementById("main-lantern");
     const canvas3d = document.getElementById("lantern-3d-canvas");
     const ctx = canvas3d ? canvas3d.getContext("2d") : null;
+    const skyCanvas = document.getElementById("lantern-sky-canvas");
+    const skyCtx = skyCanvas ? skyCanvas.getContext("2d") : null;
     const smallLanterns = Array.from(
         document.querySelectorAll("#lantern-stage .small-lantern")
     );
@@ -149,9 +151,14 @@
     let cw = 0;
     let ch = 0;
     let dpr = 1;
+    let sw = 0;
+    let sh = 0;
+    let skyDpr = 1;
 
     const embers = [];
     let emberSpawnAcc = 0;
+    const skyLanterns = [];
+    const skyStars = [];
 
     function dispatchComplete() {
         window.dispatchEvent(new CustomEvent("newyear:lanterncomplete"));
@@ -184,20 +191,36 @@
     ------------------------------------- */
 
     function resizeCanvas() {
-        if (!canvas3d || !ctx) return;
-        const rect = canvas3d.getBoundingClientRect();
-        const w = Math.max(120, Math.round(rect.width || mainLantern.offsetWidth * 2.4 || 360));
-        const h = Math.max(120, Math.round(rect.height || mainLantern.offsetHeight * 2.1 || 440));
-        const nextDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        if (canvas3d && ctx) {
+            const rect = canvas3d.getBoundingClientRect();
+            const w = Math.max(120, Math.round(rect.width || mainLantern.offsetWidth * 2.4 || 360));
+            const h = Math.max(120, Math.round(rect.height || mainLantern.offsetHeight * 2.1 || 440));
+            const nextDpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
-        if (w === cw && h === ch && nextDpr === dpr) return;
+            if (w !== cw || h !== ch || nextDpr !== dpr) {
+                cw = w;
+                ch = h;
+                dpr = nextDpr;
+                canvas3d.width = Math.round(w * dpr);
+                canvas3d.height = Math.round(h * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+        }
 
-        cw = w;
-        ch = h;
-        dpr = nextDpr;
-        canvas3d.width = Math.round(w * dpr);
-        canvas3d.height = Math.round(h * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (skyCanvas && skyCtx) {
+            const w = Math.max(200, Math.round(stage.clientWidth || window.innerWidth));
+            const h = Math.max(200, Math.round(stage.clientHeight || window.innerHeight));
+            const nextDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+            if (w !== sw || h !== sh || nextDpr !== skyDpr) {
+                sw = w;
+                sh = h;
+                skyDpr = nextDpr;
+                skyCanvas.width = Math.round(w * skyDpr);
+                skyCanvas.height = Math.round(h * skyDpr);
+                skyCtx.setTransform(skyDpr, 0, 0, skyDpr, 0, 0);
+            }
+        }
     }
 
     window.addEventListener("resize", () => {
@@ -763,7 +786,285 @@
     }
 
     /* -------------------------------------
-       SMALL LANTERNS
+       YI PENG 3D FLOATING LANTERN SKY
+       96 depth-sorted 3D Kongming lanterns rising in a vast glowing
+       river across a deep blue-hour indigo-to-amber sky. Uses
+       pre-rendered sprites for crisp 3D paper shading at silky 60fps.
+    ------------------------------------- */
+
+    let skySprites = null;
+
+    function buildSkySprites() {
+        if (skySprites) return skySprites;
+
+        /* 1. Detailed cylindrical 3D lantern sprite (for near & mid depth) */
+        const lw = 72;
+        const lh = 104;
+        const lCanvas = document.createElement("canvas");
+        lCanvas.width = lw;
+        lCanvas.height = lh;
+        const lg = lCanvas.getContext("2d");
+
+        // Soft warm bloom baked around the body
+        const halo = lg.createRadialGradient(lw * 0.5, lh * 0.58, 4, lw * 0.5, lh * 0.55, lw * 0.5);
+        halo.addColorStop(0, "rgba(255, 224, 148, 0.55)");
+        halo.addColorStop(0.55, "rgba(255, 162, 62, 0.18)");
+        halo.addColorStop(1, "rgba(255, 130, 38, 0)");
+        lg.fillStyle = halo;
+        lg.fillRect(0, 0, lw, lh);
+
+        // Tall cylindrical body path with gentle domed crown
+        const bx = lw * 0.24;
+        const bw = lw * 0.52;
+        const topY = lh * 0.14;
+        const botY = lh * 0.78;
+        const bh = botY - topY;
+
+        lg.save();
+        lg.beginPath();
+        lg.moveTo(bx + 2, botY);
+        lg.lineTo(bx, topY + bh * 0.22);
+        lg.quadraticCurveTo(bx, topY, lw * 0.5, topY);
+        lg.quadraticCurveTo(bx + bw, topY, bx + bw, topY + bh * 0.22);
+        lg.lineTo(bx + bw - 2, botY);
+        lg.closePath();
+        lg.clip();
+
+        // Vertical internal flame illumination (white-gold bottom → toasted crown)
+        const vGrad = lg.createLinearGradient(0, topY, 0, botY);
+        vGrad.addColorStop(0, "#b84e18");
+        vGrad.addColorStop(0.28, "#e67c28");
+        vGrad.addColorStop(0.62, "#ffbe58");
+        vGrad.addColorStop(0.88, "#ffeca4");
+        vGrad.addColorStop(1, "#fff8d8");
+        lg.fillStyle = vGrad;
+        lg.fillRect(bx - 2, topY, bw + 4, bh + 2);
+
+        // Cylindrical edge shading (real 3D wrap around the tube)
+        const hGrad = lg.createLinearGradient(bx, 0, bx + bw, 0);
+        hGrad.addColorStop(0, "rgba(88, 28, 6, 0.58)");
+        hGrad.addColorStop(0.18, "rgba(156, 60, 14, 0.18)");
+        hGrad.addColorStop(0.46, "rgba(255, 250, 220, 0.26)");
+        hGrad.addColorStop(0.62, "rgba(255, 240, 186, 0.12)");
+        hGrad.addColorStop(0.82, "rgba(156, 60, 14, 0.18)");
+        hGrad.addColorStop(1, "rgba(88, 28, 6, 0.58)");
+        lg.fillStyle = hGrad;
+        lg.fillRect(bx - 2, topY, bw + 4, bh + 2);
+
+        // Subtle hot flame glow near lower center
+        const core = lg.createRadialGradient(lw * 0.5, botY - bh * 0.18, 1, lw * 0.5, botY - bh * 0.2, bw * 0.56);
+        core.addColorStop(0, "rgba(255, 253, 236, 0.92)");
+        core.addColorStop(0.48, "rgba(255, 212, 118, 0.42)");
+        core.addColorStop(1, "rgba(255, 160, 56, 0)");
+        lg.fillStyle = core;
+        lg.fillRect(bx - 2, topY, bw + 4, bh + 2);
+
+        // Subtle vertical paper panel ribs
+        lg.strokeStyle = "rgba(92, 34, 8, 0.34)";
+        lg.lineWidth = 1.1;
+        [0.32, 0.5, 0.68].forEach(f => {
+            const rx = bx + bw * f;
+            lg.beginPath();
+            lg.moveTo(rx, topY + 2);
+            lg.lineTo(rx + (f - 0.5) * -2, botY);
+            lg.stroke();
+        });
+
+        // Delicate horizontal bamboo hoop
+        lg.strokeStyle = "rgba(104, 42, 10, 0.22)";
+        lg.lineWidth = 0.9;
+        lg.beginPath();
+        lg.ellipse(lw * 0.5, topY + bh * 0.44, bw * 0.52, 3.2, 0, 0.15, Math.PI - 0.15);
+        lg.stroke();
+
+        lg.restore();
+
+        // Perspective circular bamboo bottom mouth + glowing inner flame dot
+        lg.fillStyle = "#5c2e12";
+        lg.beginPath();
+        lg.ellipse(lw * 0.5, botY, bw * 0.46, 4.4, 0, 0, Math.PI * 2);
+        lg.fill();
+        lg.fillStyle = "#fff2bc";
+        lg.beginPath();
+        lg.ellipse(lw * 0.5, botY - 0.4, bw * 0.2, 2.1, 0, 0, Math.PI * 2);
+        lg.fill();
+
+        /* 2. Soft golden radial glow sprite (for overlapping festival haze) */
+        const gs = 64;
+        const gCanvas = document.createElement("canvas");
+        gCanvas.width = gs;
+        gCanvas.height = gs;
+        const gg = gCanvas.getContext("2d");
+        const grad = gg.createRadialGradient(gs / 2, gs / 2, 0, gs / 2, gs / 2, gs / 2);
+        grad.addColorStop(0, "rgba(255, 240, 188, 0.72)");
+        grad.addColorStop(0.28, "rgba(255, 192, 92, 0.42)");
+        grad.addColorStop(0.62, "rgba(255, 138, 48, 0.12)");
+        grad.addColorStop(1, "rgba(255, 120, 32, 0)");
+        gg.fillStyle = grad;
+        gg.fillRect(0, 0, gs, gs);
+
+        skySprites = { lantern: lCanvas, glow: gCanvas };
+        return skySprites;
+    }
+
+    function seedSky() {
+        skyLanterns.length = 0;
+        skyStars.length = 0;
+
+        /* Subtle twinkling stars high in the blue-hour indigo zenith */
+        for (let i = 0; i < 65; i++) {
+            skyStars.push({
+                x: Math.random(),
+                y: Math.random() * 0.62,
+                r: 0.6 + Math.random() * 1.15,
+                a: 0.24 + Math.random() * 0.55,
+                ph: Math.random() * Math.PI * 2,
+                sp: 0.7 + Math.random() * 1.8
+            });
+        }
+
+        /* 96 3D floating lanterns in 3 atmospheric tiers (far, mid, near) */
+        const total = 96;
+        for (let i = 0; i < total; i++) {
+            let z, xSpread;
+            if (i < 48) {
+                // Far festival river — dense sea of tiny golden lights
+                z = 4.6 + Math.random() * 4.2;
+                xSpread = 2.6;
+            } else if (i < 82) {
+                // Midground — clearly cylindrical drifting amber lanterns
+                z = 2.1 + Math.random() * 2.5;
+                xSpread = 2.15;
+            } else {
+                // Near foreground — larger detailed lanterns framing the sides
+                z = 0.95 + Math.random() * 1.15;
+                xSpread = 1.95;
+            }
+
+            let x = (Math.random() * 2 - 1) * xSpread;
+            // Push near lanterns slightly off dead-center so hero lantern shines
+            if (z < 1.9 && Math.abs(x) < 0.42) {
+                x = (x < 0 ? -1 : 1) * (0.48 + Math.random() * 0.75);
+            }
+
+            skyLanterns.push({
+                x,
+                y: -1.15 + Math.random() * 2.4, // normalized 3D height
+                z,
+                speedY: (0.048 + Math.random() * 0.052) * (1.2 / Math.pow(z, 0.22)),
+                driftX: (Math.random() - 0.5) * 0.025 + 0.012, // gentle breeze rightward
+                swayAmp: 0.04 + Math.random() * 0.06,
+                swayFreq: 0.35 + Math.random() * 0.55,
+                phase: Math.random() * Math.PI * 2,
+                tiltAmp: 0.06 + Math.random() * 0.09,
+                flickerFreq: 6 + Math.random() * 7,
+                flickerPh: Math.random() * Math.PI * 2,
+                sizeMul: 0.85 + Math.random() * 0.38
+            });
+        }
+
+        // Far-to-near painter's order (closer lanterns overlap distant ones!)
+        skyLanterns.sort((a, b) => b.z - a.z);
+    }
+
+    function drawLanternSky(time, dt) {
+        if (!skyCtx || !sw || !sh) return;
+        const sprites = buildSkySprites();
+
+        skyCtx.clearRect(0, 0, sw, sh);
+
+        /* Subtle zenith stars above the warm horizon glow */
+        skyCtx.save();
+        for (let i = 0; i < skyStars.length; i++) {
+            const st = skyStars[i];
+            const tw = 0.65 + 0.35 * Math.sin(time * st.sp + st.ph);
+            skyCtx.globalAlpha = st.a * tw * (1 - st.y * 0.9);
+            skyCtx.fillStyle = "#eef2ff";
+            skyCtx.beginPath();
+            skyCtx.arc(st.x * sw, st.y * sh, st.r, 0, Math.PI * 2);
+            skyCtx.fill();
+        }
+        skyCtx.restore();
+
+        /* Soft collective golden haze rising from lower horizon */
+        const hazeAlpha = 0.16 + 0.03 * Math.sin(time * 0.5);
+        const hGrad = skyCtx.createLinearGradient(0, sh * 0.45, 0, sh);
+        hGrad.addColorStop(0, "rgba(255, 168, 76, 0)");
+        hGrad.addColorStop(0.65, `rgba(255, 158, 70, ${(hazeAlpha * 0.65).toFixed(3)})`);
+        hGrad.addColorStop(1, `rgba(255, 178, 88, ${hazeAlpha.toFixed(3)})`);
+        skyCtx.fillStyle = hGrad;
+        skyCtx.fillRect(0, sh * 0.45, sw, sh * 0.55);
+
+        /* Project & draw all 96 3D floating lanterns back-to-front */
+        const fov = Math.min(sw, sh) * 0.95;
+        const vpX = sw * 0.5;
+        const vpY = sh * 0.42; // looking slightly upward into the vast sky
+
+        for (let i = 0; i < skyLanterns.length; i++) {
+            const L = skyLanterns[i];
+            if (!REDUCED_MOTION && dt > 0) {
+                L.y -= L.speedY * dt;
+                L.x += L.driftX * dt;
+                if (L.y < -1.35) {
+                    L.y = 1.25 + Math.random() * 0.25;
+                    L.x = (Math.random() * 2 - 1) * (L.z > 4.5 ? 2.6 : 2.1);
+                    if (L.z < 1.9 && Math.abs(L.x) < 0.42) {
+                        L.x = (L.x < 0 ? -1 : 1) * (0.48 + Math.random() * 0.75);
+                    }
+                }
+                if (L.x > 2.8) L.x = -2.8;
+            }
+
+            const sway = Math.sin(time * L.swayFreq + L.phase) * L.swayAmp;
+            const persp = fov / (L.z * 320);
+            const sx = vpX + (L.x + sway) * sw * 0.52 * (1.25 / Math.pow(L.z, 0.78));
+            const sy = vpY + L.y * sh * 0.68 * (1.15 / Math.pow(L.z, 0.42));
+
+            // Skip if outside screen
+            const drawH = clamp(168 * persp * L.sizeMul, 6, 92);
+            const drawW = drawH * 0.69;
+            if (sx + drawW < -20 || sx - drawW > sw + 20 || sy + drawH < -20 || sy - drawH > sh + 20) {
+                continue;
+            }
+
+            const flick = 0.9 + 0.1 * Math.sin(time * L.flickerFreq + L.flickerPh);
+            const depthFade = clamp(1.05 - (L.z - 1.0) * 0.08, 0.26, 0.96);
+            const vFade = clamp(1 - Math.abs(L.y) * 0.35, 0.2, 1);
+            const alpha = depthFade * vFade * flick;
+
+            // Additive golden atmosphere halo behind each lantern
+            const haloSize = drawH * 2.15;
+            skyCtx.save();
+            skyCtx.globalCompositeOperation = "lighter";
+            skyCtx.globalAlpha = alpha * (L.z > 4.5 ? 0.52 : 0.36);
+            skyCtx.drawImage(
+                sprites.glow,
+                sx - haloSize * 0.5,
+                sy - haloSize * 0.5,
+                haloSize,
+                haloSize
+            );
+            skyCtx.restore();
+
+            // Pre-rendered 3D cylindrical Kongming lantern body
+            const tilt = Math.sin(time * L.swayFreq * 0.9 + L.phase) * L.tiltAmp;
+            skyCtx.save();
+            skyCtx.translate(sx, sy);
+            skyCtx.rotate(tilt);
+            skyCtx.globalAlpha = alpha;
+            skyCtx.drawImage(
+                sprites.lantern,
+                -drawW * 0.5,
+                -drawH * 0.5,
+                drawW,
+                drawH
+            );
+            skyCtx.restore();
+        }
+    }
+
+    /* -------------------------------------
+       SMALL LANTERNS (fallback if legacy markup exists)
     ------------------------------------- */
 
     function updateSmallLanterns(time) {
@@ -866,6 +1167,7 @@
         elapsed = Math.max(0, (timestamp - startTs) / 1000);
 
         updateMainLantern(elapsed, dt);
+        drawLanternSky(elapsed, dt);
         updateSmallLanterns(elapsed);
 
         if (lit) {
@@ -915,6 +1217,9 @@
         if (ctx && cw && ch) {
             ctx.clearRect(0, 0, cw, ch);
         }
+        if (skyCtx && sw && sh) {
+            skyCtx.clearRect(0, 0, sw, sh);
+        }
 
         stage.classList.remove("is-active");
         mainLantern.classList.remove("is-awaiting-tap");
@@ -944,16 +1249,19 @@
         stage.classList.add("is-active");
         mainLantern.classList.add("is-awaiting-tap");
         resizeCanvas();
+        seedSky();
 
         if (REDUCED_MOTION) {
             mainLantern.style.setProperty("--ignite", "0");
             mainLantern.style.transform = "translate(-50%, -50%)";
             mainLantern.style.opacity = "1";
             drawLantern3D(0, 0, 0, 0);
+            drawLanternSky(0, 0);
             return;
         }
 
         updateMainLantern(0, 0);
+        drawLanternSky(0, 0);
         updateSmallLanterns(0);
         rafId = requestAnimationFrame(frame);
     }

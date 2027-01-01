@@ -658,6 +658,16 @@ p {
 
 #note-screen {
     text-align: center;
+
+    /* Dedicated Yi Peng twilight sky (deep blue-hour indigo zenith melting
+       into warm amber festival haze from thousands of lanterns below).
+       Scoped strictly to Scene 2 so every other scene stays unchanged. */
+    background:
+        radial-gradient(ellipse 96% 52% at 50% 106%, rgba(255, 168, 82, 0.36) 0%, rgba(196, 108, 62, 0.2) 34%, transparent 68%),
+        radial-gradient(ellipse 68% 46% at 18% 72%, rgba(255, 146, 68, 0.14) 0%, transparent 62%),
+        radial-gradient(ellipse 68% 46% at 82% 70%, rgba(255, 146, 68, 0.14) 0%, transparent 62%),
+        radial-gradient(ellipse 80% 56% at 50% 18%, rgba(36, 58, 138, 0.38) 0%, transparent 68%),
+        linear-gradient(180deg, #0b143c 0%, #122058 34%, #1f2b62 66%, #332752 88%, #472c44 100%);
 }
 
 .note-content {

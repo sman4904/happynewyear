@@ -236,7 +236,8 @@
             aria-hidden="true"
         >
 
-            <!-- Lantern animation stage -->
+            <!-- Lantern animation stage: full-screen 3D floating lantern sky
+                 (inspired by Yi Peng) + interactive hero 3D cylindrical lantern -->
 
             <div
                 class="lantern-stage"
@@ -244,47 +245,13 @@
                 aria-hidden="true"
             >
 
-                <!-- Small lanterns travelling across the sky -->
+                <!-- Real-time 3D sea of floating lanterns in the sky -->
 
-                <div class="small-lantern lantern-left">
-                    <span class="lantern-light"></span>
-                </div>
-
-                <div class="small-lantern lantern-middle">
-                    <span class="lantern-light"></span>
-                </div>
-
-                <div class="small-lantern lantern-right">
-                    <span class="lantern-light"></span>
-                </div>
-
-                <div class="small-lantern lantern-far-1">
-                    <span class="lantern-light"></span>
-                </div>
-
-                <div class="small-lantern lantern-far-2">
-                    <span class="lantern-light"></span>
-                </div>
-
-                <div class="small-lantern lantern-far-3">
-                    <span class="lantern-light"></span>
-                </div>
-
-                <div class="small-lantern lantern-far-4">
-                    <span class="lantern-light"></span>
-                </div>
-
-                <div class="small-lantern lantern-mid-1">
-                    <span class="lantern-light"></span>
-                </div>
-
-                <div class="small-lantern lantern-mid-2">
-                    <span class="lantern-light"></span>
-                </div>
-
-                <div class="small-lantern lantern-mid-3">
-                    <span class="lantern-light"></span>
-                </div>
+                <canvas
+                    class="lantern-sky-canvas"
+                    id="lantern-sky-canvas"
+                    aria-hidden="true"
+                ></canvas>
 
 
                 <!-- Main glowing 3D sky lantern (rendered in true 3D by js/lantern.js) -->
