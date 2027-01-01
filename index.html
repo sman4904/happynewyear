@@ -1,0 +1,1049 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#10165b">
+    <meta name="description" content="A little New Year surprise made with love for someone special.">
+    <meta name="author" content="Made with love">
+
+    <title>Happy New Year 2027 ❤️</title>
+
+    <!-- =====================================
+         FONTS
+    ====================================== -->
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
+
+    <!-- =====================================
+         STYLESHEETS
+    ====================================== -->
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/animations.css">
+    <link rel="stylesheet" href="css/lantern.css">
+    <link rel="stylesheet" href="css/champagne.css">
+    <link rel="stylesheet" href="css/responsive.css">
+
+</head>
+
+
+<body>
+
+    <!-- =====================================
+         GLOBAL BACKGROUND
+    ====================================== -->
+
+    <div id="background-effects" aria-hidden="true">
+
+        <!-- Reserved background layer -->
+        <div id="three-background"></div>
+
+        <!-- Soft aurora light curtains (pure CSS) -->
+        <div class="aurora aurora-left"></div>
+        <div class="aurora aurora-right"></div>
+        <div class="aurora aurora-crown"></div>
+
+        <!-- Star layers -->
+        <div id="stars-container"></div>
+
+        <!-- Warm horizon glow along the bottom of the night -->
+        <div class="light-horizon"></div>
+
+        <!-- Drifting bokeh lights -->
+        <div class="bokeh-layer bokeh-near"></div>
+        <div class="bokeh-layer bokeh-far"></div>
+
+        <!-- Particle layers -->
+        <div id="particles-container"></div>
+
+        <!-- Atmospheric glow -->
+        <div class="ambient-glow"></div>
+
+        <!-- Floating golden particles -->
+        <div id="golden-particles"></div>
+
+    </div>
+
+
+    <!-- =====================================
+         AUDIO CONTROLS
+         #sound-toggle → SoundFX (js/sound-effects.js)
+         #music-toggle / #music-volume → background song (js/main.js)
+    ====================================== -->
+
+    <div class="audio-controls" aria-label="Audio controls">
+
+        <button
+            id="sound-toggle"
+            class="sound-toggle"
+            type="button"
+            aria-pressed="true"
+            aria-label="Sound effects on — tap to mute"
+            title="Sound effects on"
+        >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                    class="sound-speaker"
+                    d="M4 9.2v5.6h3.7l4.6 3.7V5.5L7.7 9.2H4z"
+                    fill="currentColor"
+                />
+                <path
+                    class="sound-wave"
+                    d="M15.4 8.6a5 5 0 0 1 0 6.8M18 6.1a8.6 8.6 0 0 1 0 11.8"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                />
+                <path
+                    class="sound-slash"
+                    d="M4.5 4.5l15 15"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                />
+            </svg>
+        </button>
+
+        <div class="music-control" id="music-control">
+
+            <button
+                id="music-toggle"
+                class="sound-toggle music-toggle"
+                type="button"
+                aria-pressed="true"
+                aria-label="Background song on — tap to mute"
+                title="Background song on"
+            >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path
+                        class="music-note"
+                        d="M15.5 5.2v9.4a2.8 2.8 0 1 1-1.6-2.5V8.1l-5 1.2v6.6a2.8 2.8 0 1 1-1.6-2.5V7.9l8.2-2.7z"
+                        fill="currentColor"
+                    />
+                    <path
+                        class="sound-slash"
+                        d="M4.5 4.5l15 15"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                    />
+                </svg>
+            </button>
+
+            <div class="music-volume-panel">
+                <input
+                    id="music-volume"
+                    class="music-volume"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value="47"
+                    aria-label="Background song volume"
+                >
+                <span class="music-volume-label" id="music-volume-label">47%</span>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================
+         MAIN APPLICATION
+    ====================================== -->
+
+    <main id="app">
+
+
+        <!-- =================================
+             SCENE 1: WELCOME
+        ================================== -->
+
+        <section
+            id="welcome-screen"
+            class="scene active"
+            data-scene="0"
+            aria-hidden="false"
+        >
+
+            <div class="welcome-content">
+
+                <p class="welcome-subtitle">
+                    FROM YOUR PERSON
+                </p>
+
+                <div class="welcome-heading">
+
+                    <h1 class="welcome-title">
+                        Happy New Year,
+                    </h1>
+
+                    <h2 class="welcome-name">
+                        babyyyy
+                    </h2>
+
+                </div>
+
+                <p
+                    class="welcome-message"
+                    id="welcome-message"
+                >
+                    No matter the hour, no matter the noise,
+                    my 2027 still begins with you.
+                </p>
+
+                <button
+                    class="primary-button welcome-button"
+                    id="start-button"
+                    type="button"
+                >
+
+                    <span>Start your year with me</span>
+
+                    <span aria-hidden="true">♡</span>
+
+                </button>
+
+            </div>
+
+            <!-- Ambient stars and glow are behind the content -->
+
+        </section>
+
+
+        <!-- =================================
+             SCENE 2: LANTERN + PERSONAL NOTE
+        ================================== -->
+
+        <section
+            id="note-screen"
+            class="scene"
+            data-scene="1"
+            aria-hidden="true"
+        >
+
+            <!-- Lantern animation stage -->
+
+            <div
+                class="lantern-stage"
+                id="lantern-stage"
+                aria-hidden="true"
+            >
+
+                <!-- Small lanterns travelling across the sky -->
+
+                <div class="small-lantern lantern-left">
+                    <span class="lantern-light"></span>
+                </div>
+
+                <div class="small-lantern lantern-middle">
+                    <span class="lantern-light"></span>
+                </div>
+
+                <div class="small-lantern lantern-right">
+                    <span class="lantern-light"></span>
+                </div>
+
+                <div class="small-lantern lantern-far-1">
+                    <span class="lantern-light"></span>
+                </div>
+
+                <div class="small-lantern lantern-far-2">
+                    <span class="lantern-light"></span>
+                </div>
+
+                <div class="small-lantern lantern-far-3">
+                    <span class="lantern-light"></span>
+                </div>
+
+                <div class="small-lantern lantern-far-4">
+                    <span class="lantern-light"></span>
+                </div>
+
+                <div class="small-lantern lantern-mid-1">
+                    <span class="lantern-light"></span>
+                </div>
+
+                <div class="small-lantern lantern-mid-2">
+                    <span class="lantern-light"></span>
+                </div>
+
+                <div class="small-lantern lantern-mid-3">
+                    <span class="lantern-light"></span>
+                </div>
+
+
+                <!-- Main glowing sky lantern -->
+
+                <div
+                    class="main-lantern"
+                    id="main-lantern"
+                >
+
+                    <div class="lantern-glow"></div>
+
+                    <div class="lantern-body">
+
+                        <div class="lantern-paper-texture"></div>
+
+                        <div class="lantern-panel-seams"></div>
+
+                        <div class="lantern-hoops">
+                            <span class="lantern-hoop lantern-hoop-upper"></span>
+                            <span class="lantern-hoop lantern-hoop-lower"></span>
+                        </div>
+
+                        <div class="lantern-core-light"></div>
+
+                        <span class="lantern-heart" aria-hidden="true">♥</span>
+
+                    </div>
+
+                    <div class="lantern-base">
+
+                        <div class="lantern-mouth"></div>
+
+                        <div class="lantern-wires" aria-hidden="true">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+
+                        <div class="lantern-fuel">
+                            <span class="lantern-flame"></span>
+                        </div>
+
+                        <div class="lantern-frame"></div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Personal note appears after lantern animation -->
+
+            <div
+                class="note-content"
+                id="note-content"
+            >
+
+                <p class="scene-subtitle">
+                    I WROTE YOU SOMETHING
+                </p>
+
+                <h2 class="scene-title">
+                    A note for you
+                </h2>
+
+                <div class="note-card">
+
+                    <p class="note-message" id="note-message">
+                        cutiee, thank you for making 2026 so unbelievably happy.
+                        every laugh, every late-night talk, and every quiet moment with you
+                        turned ordinary days into memories i never want to let go of.
+
+                        loving you is genuinely my favourite thing in the world —
+                        the way you smile, the way you care, and the way everything feels lighter
+                        just knowing you're there. you became my favourite place to be.
+
+                        in 2027, i don't ask for anything huge — i just want more of us.
+                        more silly conversations, more memories to keep, more dreams side by side,
+                        and more days where i get to fall for you all over again.
+
+                        same love, same warmth, growing stronger every single day —
+                        and me, right next to you through it all.
+                    </p>
+
+                    <p class="note-signature">
+                        — your person
+                    </p>
+
+                    <p class="note-ps">
+                        P.S. I have more little surprises just for you.
+                    </p>
+
+                </div>
+
+                <button
+                    class="primary-button"
+                    id="note-next-button"
+                    type="button"
+                    disabled
+                >
+
+                    <span>Make a wish</span>
+
+                    <span aria-hidden="true">♡</span>
+
+                </button>
+
+            </div>
+
+        </section>
+
+
+      
+<!-- =================================
+     SCENE 3: CINEMATIC FIREWORKS
+================================== -->
+
+<section
+id="fireworks-screen"
+class="scene"
+data-scene="2"
+aria-hidden="true"
+>
+
+<!-- Canvas handles rocket trails and explosions -->
+<canvas
+    id="fireworks-canvas"
+    aria-hidden="true"
+></canvas>
+
+<div class="fireworks-content">
+
+    <!-- Top band: the heading (before lighting) and the burst messages
+         share one cell, so the scene's words always sit in the upper
+         part of the screen without shifting the layout below. -->
+
+    <div class="fireworks-top" id="fireworks-top">
+
+        <div class="fireworks-intro" id="fireworks-intro">
+
+            <p class="scene-subtitle">
+                A LITTLE MAGIC FOR YOU
+            </p>
+
+            <h2 class="scene-title">
+                Beautiful beginnings
+            </h2>
+
+        </div>
+
+
+        <!-- Individual glowing messages controlled by JavaScript -->
+
+        <div
+            class="fireworks-message"
+            id="fireworks-message"
+            aria-live="polite"
+            aria-atomic="true"
+        >
+            <p id="fireworks-message-text">
+                Here's to all the beautiful days ahead ♡
+            </p>
+        </div>
+
+    </div>
+
+
+    <!--
+        The three bundled rockets, their fuses, launch trails and
+        explosions are drawn together on #fireworks-canvas.
+        This stage is an invisible layout anchor: JS measures it to
+        place the bundle on the launch pad on every screen size.
+        One source of truth, no DOM/Canvas duplicates.
+    -->
+
+    <div
+        class="rocket-stage"
+        id="rocket-stage"
+        aria-hidden="true"
+    ></div>
+
+
+    <!-- Button row: "Light the rockets" hands over to "Continue our story"
+         once the show has finished (both share one grid cell, so the
+         layout never moves between states). -->
+
+    <div class="fireworks-actions" id="fireworks-actions">
+
+        <button
+            class="primary-button"
+            id="fireworks-light-button"
+            type="button"
+        >
+
+            <span>Light the rockets</span>
+
+            <span aria-hidden="true">🚀</span>
+
+        </button>
+
+        <button
+            class="primary-button"
+            id="fireworks-next-button"
+            type="button"
+            disabled
+        >
+
+            <span>Continue our story</span>
+
+            <span aria-hidden="true">✨</span>
+
+        </button>
+
+    </div>
+
+</div>
+
+</section>
+
+
+        <!-- =================================
+             SCENE 4: WISHES AND PROMISES
+        ================================== -->
+
+        <section
+            id="promise-screen"
+            class="scene"
+            data-scene="3"
+            aria-hidden="true"
+        >
+
+            <div class="promise-content">
+
+                <p class="scene-subtitle">
+                    A LITTLE WISH FOR US
+                </p>
+
+                <h2 class="scene-title">
+                    Every wish...
+                </h2>
+
+
+                <!-- Sequential visual-novel text -->
+
+                <div
+                    class="wish-lines"
+                    id="wish-lines"
+                >
+
+                    <p class="wish-line">
+                        Every wish,
+                    </p>
+
+                    <p class="wish-line">
+                        every promise,
+                    </p>
+
+                    <p class="wish-line">
+                        every dream,
+                    </p>
+
+                    <p class="wish-line">
+                        every moment...
+                    </p>
+
+                    <p class="wish-ending">
+                        ...and they all lead back to you.
+                    </p>
+
+                </div>
+
+
+                <div
+                    class="promise-final-message"
+                    id="promise-final-message"
+                >
+
+                    <h3>
+                        More of these, in 2027
+                    </h3>
+
+                    <p>
+                        Here's to everything beautiful
+                        that is waiting for us.
+                    </p>
+
+                </div>
+
+
+                <button
+                    class="primary-button"
+                    id="promise-next-button"
+                    type="button"
+                    disabled
+                >
+
+                    <span>One more surprise</span>
+
+                    <span aria-hidden="true">♡</span>
+
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             SCENE 5: CHAMPAGNE TOAST
+        ================================== -->
+
+        <section
+            id="toast-screen"
+            class="scene"
+            data-scene="4"
+            aria-hidden="true"
+        >
+
+            <div class="toast-content">
+
+                <div class="toast-message" id="toast-message">
+
+                    <h2>
+                        My first toast of 2027
+                    </h2>
+
+                    <h3>
+                        is to you, cutiee.
+                    </h3>
+
+                    <p>
+                        And to every dream
+                        I have for us in 2027.
+                    </p>
+
+                </div>
+
+
+                <!-- Champagne glasses -->
+
+                <div
+                    class="champagne-stage"
+                    id="champagne-stage"
+                    role="img"
+                    aria-label="Two champagne glasses toasting"
+                >
+
+                    <div class="champagne-glass glass-left">
+
+                        <div class="glass-bowl">
+
+                            <div class="glass-liquid">
+
+                                <span class="liquid-surface"></span>
+
+                                <div class="glass-bubbles"></div>
+
+                            </div>
+
+                            <span class="glass-shine"></span>
+
+                            <span class="glass-rim"></span>
+
+                        </div>
+
+                        <div class="glass-stem"></div>
+
+                        <div class="glass-base"></div>
+
+                        <span class="glass-highlight"></span>
+
+                        <span class="glass-reflection"></span>
+
+                    </div>
+
+
+                    <div class="champagne-glass glass-right">
+
+                        <div class="glass-bowl">
+
+                            <div class="glass-liquid">
+
+                                <span class="liquid-surface"></span>
+
+                                <div class="glass-bubbles"></div>
+
+                            </div>
+
+                            <span class="glass-shine"></span>
+
+                            <span class="glass-rim"></span>
+
+                        </div>
+
+                        <div class="glass-stem"></div>
+
+                        <div class="glass-base"></div>
+
+                        <span class="glass-highlight"></span>
+
+                        <span class="glass-reflection"></span>
+
+                    </div>
+
+                    <div
+                        class="toast-sparkles"
+                        id="toast-sparkles"
+                        aria-hidden="true"
+                    ></div>
+
+                </div>
+
+
+                <button
+                    class="primary-button"
+                    id="toast-next-button"
+                    type="button"
+                    disabled
+                >
+
+                    <span>Something I saved for you</span>
+
+                    <span aria-hidden="true">✨</span>
+
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             SCENE 6: PULL AND REVEAL
+        ================================== -->
+
+        <section
+            id="reveal-screen"
+            class="scene"
+            data-scene="5"
+            aria-hidden="true"
+        >
+
+            <div class="reveal-content">
+
+                <p class="scene-subtitle">
+                    I SAVED SOMETHING FOR YOU
+                </p>
+
+                <h2 class="scene-title">
+                    A little piece of you
+                </h2>
+
+
+                <!-- Hanging photograph -->
+
+                <div
+                    class="reveal-stage"
+                    id="reveal-stage"
+                >
+
+                    <div
+                        class="reveal-heart"
+                        id="reveal-heart"
+                    >
+                        ♥
+                    </div>
+
+
+                    <div
+                        class="reveal-thread"
+                        id="reveal-thread"
+                    ></div>
+
+
+                    <!-- Interactive pull handle -->
+
+                    <div
+                        class="reveal-handle"
+                        id="reveal-handle"
+                        role="button"
+                        tabindex="0"
+                        aria-label="Pull the card down to reveal the photograph"
+                        aria-describedby="reveal-instruction"
+                    >
+
+                        <div class="reveal-card">
+
+                            <div class="reveal-card-front">
+
+                                <span>For you</span>
+
+                                <span class="reveal-card-heart">♡</span>
+
+                            </div>
+
+                            <div class="reveal-card-back">
+
+                                <img
+                                    src="assets/images/reveal-photo.jpg"
+                                    alt="A special photograph"
+                                    loading="lazy"
+                                >
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <p
+                    class="reveal-instruction"
+                    id="reveal-instruction"
+                >
+                    Pull the little heart down to see what's inside.
+                </p>
+
+
+                <button
+                    class="primary-button"
+                    id="reveal-next-button"
+                    type="button"
+                    disabled
+                >
+
+                    <span>More of these, in 2027</span>
+
+                    <span aria-hidden="true">♡</span>
+
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             SCENE 7: MANIFESTING MEMORIES
+        ================================== -->
+
+        <section
+            id="gallery-screen"
+            class="scene"
+            data-scene="6"
+            aria-hidden="true"
+        >
+
+            <div class="gallery-content">
+
+                <p class="scene-subtitle">
+                    WHAT I'M MANIFESTING
+                </p>
+
+                <h2 class="scene-title">
+                    More of these, in 2027
+                </h2>
+
+
+                <!-- Memory boxes + collected cards generated by gallery.js:
+                     one mystery box at a time appears on the left, tapping it
+                     flips it to reveal the photo, then the card is played
+                     into the collected row on the right. -->
+
+                <div
+                    class="memory-gallery"
+                    id="memory-gallery"
+                    aria-label="Our collection of memories"
+                >
+
+                    <!-- gallery.js creates the box deck and the played-card row here -->
+
+                </div>
+
+
+                <!-- Featured memory hanging card -->
+
+                <div
+                    class="featured-memory"
+                    id="featured-memory"
+                >
+
+                    <div class="featured-memory-thread"></div>
+
+                    <div class="featured-memory-heart">
+                        ♥
+                    </div>
+
+                    <div class="featured-memory-card">
+
+                        <div class="featured-memory-image">
+                            <img
+                                src="assets/images/memory-1.jpg"
+                                alt="A special memory"
+                                loading="lazy"
+                            >
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <p class="gallery-caption">
+                    Here's to making a thousand more memories.
+                </p>
+
+
+                <button
+                    class="primary-button"
+                    id="gallery-next-button"
+                    type="button"
+                    disabled
+                >
+
+                    <span>Read my last message</span>
+
+                    <span aria-hidden="true">♡</span>
+
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================
+             SCENE 8: FINAL MESSAGE
+        ================================== -->
+
+        <section
+            id="final-screen"
+            class="scene"
+            data-scene="7"
+            aria-hidden="true"
+        >
+
+            <div
+                class="final-content"
+                id="final-content"
+            >
+
+                <div class="final-decoration" aria-hidden="true">
+                    ✦
+                </div>
+
+
+                <p class="scene-subtitle">
+                    AND FINALLY...
+                </p>
+
+
+                <div
+                    class="final-message-container"
+                    id="final-message-container"
+                >
+
+                    <h2 class="final-title">
+                        You are my 2027.
+                    </h2>
+
+                    <h3 class="final-love">
+                        You are my love.
+                    </h3>
+
+                    <p class="final-message">
+                        Walking into 2027 by your side
+                        is the best thing on my list.
+                    </p>
+
+                    <p class="final-signature">
+                        — your person
+                    </p>
+
+                </div>
+
+
+                <div
+                    class="final-heart"
+                    aria-hidden="true"
+                >
+                    <svg viewBox="0 0 32 30" focusable="false">
+                        <defs>
+                            <linearGradient id="final-heart-gradient" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#ffd7e3"/>
+                                <stop offset="45%" stop-color="#ff9dbb"/>
+                                <stop offset="100%" stop-color="#ffc978"/>
+                            </linearGradient>
+                        </defs>
+                        <path
+                            fill="url(#final-heart-gradient)"
+                            d="M16 28.2C16 28.2 2.2 19.5 2.2 9.9 2.2 5.1 6 1.6 10.3 1.6c2.6 0 4.7 1.2 5.7 3.1 1-1.9 3.1-3.1 5.7-3.1 4.3 0 8.1 3.5 8.1 8.3 0 9.6-13.8 18.3-13.8 18.3z"
+                        />
+                    </svg>
+                </div>
+
+
+                <p class="final-year" aria-hidden="true">
+                    2027
+                </p>
+
+
+                <p class="final-closing">
+                    Happy New Year, cutiee.
+                </p>
+
+            </div>
+
+        </section>
+
+
+    </main>
+
+
+    <!-- =====================================
+         BACKGROUND MUSIC
+    ====================================== -->
+
+    <audio
+        id="background-music"
+        preload="auto"
+        loop
+    >
+
+        <source
+            src="assets/audio/background-music.mp3"
+            type="audio/mpeg"
+        >
+
+        Your browser does not support audio playback.
+
+    </audio>
+
+
+    <!-- =====================================
+         JAVASCRIPT
+         Keep this dependency order.
+    ====================================== -->
+
+    <script defer src="js/sound-effects.js"></script>
+
+    <script defer src="js/particles.js"></script>
+
+    <script defer src="js/lantern.js"></script>
+
+    <script defer src="js/champagne.js"></script>
+
+    <script defer src="js/fireworks.js"></script>
+
+    <script defer src="js/gallery.js"></script>
+
+    <script defer src="js/navigation.js"></script>
+
+    <script defer src="js/main.js"></script>
+
+
+</body>
+
+</html>

@@ -1,0 +1,878 @@
+/* =========================================================
+   HAPPY NEW YEAR 2027 — RESPONSIVE DESIGN SYSTEM
+   Desktop | Tablet | Mobile | Landscape | Short screens
+
+   NOTE: This file never sets `transform` on elements whose
+   transforms are owned by JavaScript (lantern, rockets anchor,
+   champagne glasses, reveal handle/thread). It only adjusts
+   CSS custom properties, sizes, spacing and typography.
+   ========================================================= */
+
+
+/* =========================================================
+   01. LARGE TABLETS / SMALL LAPTOPS
+   ========================================================= */
+
+@media (max-width: 1200px) {
+
+    .welcome-content { max-width: 760px; }
+    .gallery-content {
+        max-width: 1180px;
+        --card-w: clamp(160px, 15vw, 200px);
+        --deck-w: clamp(180px, 16.5vw, 224px);
+        --fan-step: 0.56;
+    }
+
+    .memory-gallery { gap: 22px; }
+}
+
+
+/* =========================================================
+   02. SMALL DESKTOP / LAPTOP
+   ========================================================= */
+
+@media (max-width: 1024px) {
+
+    .scene {
+        padding: 38px 34px;
+    }
+
+    .welcome-title { font-size: clamp(42px, 7vw, 70px); }
+    .welcome-name  { font-size: clamp(58px, 9vw, 92px); }
+
+    .scene-title { font-size: clamp(30px, 5vw, 48px); }
+
+    .gallery-content {
+        --card-w: clamp(128px, 13.8vw, 180px);
+        --deck-w: clamp(148px, 15.6vw, 202px);
+        --fan-step: 0.54;
+        --col-pad: 20px;
+    }
+
+    .memory-gallery {
+        gap: 18px;
+        padding: 6px 4px 8px;
+    }
+
+    #champagne-stage { --glass-w: clamp(88px, 12vw, 112px); }
+}
+
+
+/* =========================================================
+   03. TABLET
+   ========================================================= */
+
+@media (max-width: 768px) {
+
+    .scene {
+        padding: 34px 24px;
+    }
+
+    /* Typography */
+
+    .scene-subtitle,
+    .welcome-subtitle {
+        font-size: 10px;
+        letter-spacing: 0.24em;
+    }
+
+    .scene-title { font-size: clamp(28px, 6vw, 42px); }
+
+    /* Welcome */
+
+    .welcome-content { max-width: 600px; }
+
+    .welcome-title { font-size: clamp(39px, 8vw, 62px); }
+
+    .welcome-name { font-size: clamp(58px, 11vw, 86px); }
+
+    .welcome-message {
+        max-width: 470px;
+        margin-top: 32px;
+        font-size: 13px;
+        line-height: 1.9;
+    }
+
+    .primary-button {
+        min-width: 195px;
+        padding: 15px 24px;
+        font-size: 11px;
+    }
+
+    /* Lantern note */
+
+    .lantern-stage { max-width: 100%; }
+
+    .note-content { max-width: 560px; }
+
+    /* Fireworks */
+
+    .fireworks-content { max-width: 640px; }
+
+    .rocket-stage {
+        width: min(310px, 82vw);
+        height: clamp(170px, 26vh, 215px);
+    }
+
+    /* Promises */
+
+    .promise-content { max-width: 560px; }
+
+    .wish-line { font-size: clamp(21px, 4vw, 30px); }
+
+    /* Gallery — the active box stacks above the played-card row */
+
+    .gallery-content {
+        max-width: 720px;
+        --card-w: clamp(112px, 17.5vw, 148px);
+        --deck-w: clamp(146px, 28vw, 186px);
+        --fan-step: 0.56;
+        --col-pad: 16px;
+    }
+
+    .memory-gallery {
+        flex-direction: column;
+        gap: 16px;
+        max-width: 680px;
+        padding: 8px 4px 10px;
+    }
+
+    .memory-deck {
+        --card-w: var(--deck-w);
+        --card-h: calc(var(--card-w) * 1.27);
+    }
+
+    .memory-collection {
+        height: calc(var(--card-h) + 22px);
+        padding: 10px var(--col-pad);
+        border-radius: 26px;
+    }
+
+    .memory-caption { font-size: clamp(14px, 2.5vw, 19px); }
+
+    .featured-memory.memory-visible {
+        width: clamp(140px, 25vw, 174px);
+        height: clamp(164px, 29vw, 204px);
+    }
+
+    /* Champagne */
+
+    #champagne-stage {
+        --glass-w: clamp(80px, 15vw, 100px);
+        width: min(520px, 94vw);
+        height: clamp(240px, 38vh, 310px);
+    }
+
+    /* Pull reveal */
+
+    .reveal-stage {
+        --card-w: clamp(140px, 27vw, 176px);
+        --thread-rest: 52px;
+        --anchor-y: 38px;
+    }
+
+    /* Final */
+
+    .final-content { max-width: 580px; }
+}
+
+
+/* =========================================================
+   03b. SMALL TABLETS / LARGE PHONES (portrait)
+   ========================================================= */
+
+@media (max-width: 620px) {
+
+    .gallery-content {
+        --card-w: clamp(90px, 17vw, 118px);
+        --deck-w: clamp(132px, 31vw, 166px);
+        --fan-step: 0.52;
+        --col-pad: 12px;
+    }
+
+    .memory-deck {
+        --card-w: var(--deck-w);
+        --card-h: calc(var(--card-w) * 1.27);
+    }
+
+    .memory-collection {
+        height: calc(var(--card-h) + 18px);
+        padding: 9px var(--col-pad);
+        border-radius: 24px;
+    }
+
+    .memory-caption { font-size: clamp(13px, 3.2vw, 17px); }
+    .memory-date    { font-size: 6.5px; }
+    .memory-hint    { font-size: 9.5px; letter-spacing: 0.1em; }
+}
+
+
+/* =========================================================
+   04. MOBILE
+   ========================================================= */
+
+@media (max-width: 480px) {
+
+    .scene {
+        padding: 26px 18px;
+    }
+
+    /* Typography */
+
+    .scene-subtitle,
+    .welcome-subtitle {
+        font-size: 9px;
+        letter-spacing: 0.2em;
+    }
+
+    .scene-title {
+        font-size: clamp(27px, 8vw, 35px);
+        line-height: 1.3;
+    }
+
+    .primary-button {
+        min-width: 190px;
+        max-width: 100%;
+        padding: 14px 21px;
+        font-size: 10px;
+        letter-spacing: 0.06em;
+    }
+
+    /* Welcome */
+
+    .welcome-content {
+        width: 100%;
+        max-width: 360px;
+    }
+
+    .welcome-subtitle { margin-bottom: 22px; }
+
+    .welcome-title {
+        font-size: clamp(36px, 10vw, 49px);
+        line-height: 1.2;
+    }
+
+    .welcome-name { font-size: clamp(56px, 16vw, 78px); }
+
+    .welcome-message {
+        margin-top: 25px;
+        margin-bottom: 28px;
+        padding: 0 8px;
+        font-size: 12px;
+        line-height: 1.9;
+    }
+
+    .welcome-button { min-width: 220px; }
+
+    /* Lantern note */
+
+    .note-content {
+        width: 100%;
+        max-width: 380px;
+        gap: 15px;
+    }
+
+    .note-card {
+        padding: 20px 17px;
+        margin: 5px 0;
+    }
+
+    .note-message {
+        font-size: 12px;
+        line-height: 2;
+    }
+
+    .note-signature { font-size: 30px; }
+    .note-ps        { font-size: 10px; }
+
+    /* Fireworks */
+
+    .fireworks-intro { gap: 8px; }
+
+    .rocket-stage {
+        width: min(280px, 84vw);
+        height: clamp(160px, 25vh, 200px);
+    }
+
+    .fireworks-message {
+        width: 100%;
+        min-height: clamp(64px, 11vh, 96px);
+    }
+
+    #fireworks-message-text {
+        font-size: clamp(20px, 5.6vw, 26px);
+    }
+
+    /* Promises */
+
+    .promise-content { gap: 18px; }
+
+    .wish-lines {
+        margin: 14px 0;
+        gap: 9px;
+    }
+
+    .wish-line { font-size: clamp(20px, 6vw, 27px); }
+
+    .wish-ending {
+        max-width: 310px;
+        font-size: 12px;
+        line-height: 1.9;
+    }
+
+    .promise-final-message { margin-top: 8px; }
+    .promise-final-message h3 { font-size: 25px; }
+    .promise-final-message p  { font-size: 12px; }
+
+    /* Gallery */
+
+    .gallery-content {
+        width: 100%;
+        max-width: 440px;
+        gap: 10px;
+        --card-w: clamp(82px, 19.5vw, 102px);
+        --deck-w: clamp(128px, 35vw, 160px);
+        --fan-step: 0.5;
+        --col-pad: 10px;
+    }
+
+    .memory-gallery {
+        max-width: none;
+        gap: 12px;
+        padding: 8px 2px 8px;
+    }
+
+    .memory-deck {
+        --card-w: var(--deck-w);
+        --card-h: calc(var(--card-w) * 1.27);
+    }
+
+    .memory-collection {
+        height: calc(var(--card-h) + 18px);
+        padding: 9px var(--col-pad);
+    }
+
+    .memory-caption {
+        margin-top: 5px;
+        font-size: clamp(12px, 3.2vw, 16px);
+    }
+
+    .memory-date { font-size: 6.5px; letter-spacing: 0.12em; }
+
+    .gallery-caption { font-size: 11px; }
+
+    .featured-memory.memory-visible {
+        width: clamp(126px, 36vw, 152px);
+        height: clamp(148px, 42vw, 178px);
+        margin-top: 2px;
+    }
+
+    /* Sound toggle a touch smaller on phones */
+    .sound-toggle { width: 40px; height: 40px; }
+    .sound-toggle svg { width: 20px; height: 20px; }
+
+    /* Champagne */
+
+    .toast-content { gap: 16px; }
+
+    .toast-message h2 { font-size: clamp(23px, 7vw, 32px); }
+    .toast-message h3 { font-size: clamp(38px, 11vw, 52px); }
+    .toast-message p  { font-size: 11px; line-height: 1.9; }
+
+    #champagne-stage {
+        --glass-w: clamp(74px, 21vw, 92px);
+        width: 100%;
+        height: clamp(230px, 36vh, 290px);
+    }
+
+    /* Pull and reveal */
+
+    .reveal-content { gap: 14px; }
+
+    .reveal-stage {
+        --card-w: clamp(130px, 38vw, 162px);
+        --thread-rest: 46px;
+        --anchor-y: 34px;
+    }
+
+    .reveal-heart { font-size: 30px; }
+
+    .reveal-instruction {
+        max-width: 280px;
+        font-size: 11px;
+    }
+
+    /* Final */
+
+    .final-content { gap: 12px; }
+
+    .final-decoration { font-size: 22px; }
+
+    .final-message-container { gap: 14px; }
+
+    .final-title   { font-size: clamp(28px, 8.4vw, 38px); }
+    .final-love    { font-size: clamp(42px, 12.5vw, 58px); }
+
+    .final-message {
+        max-width: 310px;
+        font-size: 15px;
+        line-height: 1.75;
+    }
+
+    .final-signature { font-size: 30px; }
+
+    .final-heart {
+        width: 34px;
+        margin-top: 4px;
+    }
+
+    .final-year    { font-size: clamp(26px, 8vw, 36px); }
+    .final-closing { font-size: clamp(29px, 9vw, 38px); }
+}
+
+
+/* =========================================================
+   05. VERY SMALL PHONES
+   ========================================================= */
+
+@media (max-width: 360px) {
+
+    .scene { padding: 20px 14px; }
+
+    .welcome-title { font-size: 32px; }
+    .welcome-name  { font-size: 52px; }
+    .welcome-message { font-size: 11px; }
+
+    .primary-button {
+        min-width: 172px;
+        padding: 13px 17px;
+    }
+
+    .scene-title { font-size: 25px; }
+
+    .gallery-content {
+        --card-w: 76px;
+        --deck-w: 118px;
+        --fan-step: 0.48;
+        --col-pad: 8px;
+    }
+
+    .memory-deck {
+        --card-w: var(--deck-w);
+        --card-h: calc(var(--card-w) * 1.27);
+    }
+
+    .memory-collection {
+        height: calc(var(--card-h) + 16px);
+        padding: 8px var(--col-pad);
+    }
+
+    .memory-caption { font-size: 12px; }
+    .memory-date    { font-size: 5.8px; }
+    .featured-memory.memory-visible { width: 120px; height: 142px; }
+
+    #champagne-stage {
+        --glass-w: clamp(66px, 20vw, 82px);
+        height: 220px;
+    }
+
+    .reveal-stage {
+        --card-w: clamp(118px, 37vw, 142px);
+        --thread-rest: 40px;
+        --anchor-y: 30px;
+    }
+
+    .final-message { font-size: 13px; }
+}
+
+
+/* =========================================================
+   05b. SMALL PHONES WITH SHORT HEIGHT (e.g. 360 x 640)
+   Compacts the gallery just enough that the box deck, the
+   played-card row, the featured card and Continue button
+   stay inside one screen without scrolling.
+   ========================================================= */
+
+@media (max-width: 380px) and (max-height: 700px) {
+
+    #gallery-screen { padding-top: 14px; padding-bottom: 14px; }
+
+    #gallery-screen .scene-title { font-size: 23px; }
+
+    .gallery-content {
+        gap: 8px;
+        --card-w: 74px;
+        --deck-w: 108px;
+        --fan-step: 0.48;
+    }
+
+    .memory-gallery {
+        gap: 9px;
+        padding: 4px 2px 6px;
+    }
+
+    .memory-deck {
+        --card-w: var(--deck-w);
+        --card-h: calc(var(--card-w) * 1.27);
+    }
+
+    .memory-collection {
+        height: calc(var(--card-h) + 14px);
+        padding: 7px var(--col-pad);
+    }
+
+    .memory-box-number { letter-spacing: 0.12em; margin-top: 6px; }
+    .memory-box-tap    { bottom: 8%; }
+
+    .memory-caption {
+        margin-top: 4px;
+        font-size: 11px;
+        line-height: 1.1;
+    }
+
+    .memory-date {
+        margin-top: 1px;
+        font-size: 5.8px;
+        line-height: 1.3;
+    }
+
+    .featured-memory.memory-visible {
+        width: 92px;
+        height: 108px;
+    }
+
+    .featured-memory-thread { height: 12px; }
+    .featured-memory-heart  { top: 6px; font-size: 16px; }
+
+    .featured-memory-card {
+        top: 12px;
+        padding: 5px 5px 7px;
+    }
+
+    .gallery-caption { font-size: 10px; }
+
+    #gallery-next-button { padding: 11px 18px; }
+}
+
+
+/* =========================================================
+   06. SHORT SCREENS (desktop / tablet, low height)
+   ========================================================= */
+
+@media (max-height: 720px) and (min-width: 481px) {
+
+    .scene { padding-top: 22px; padding-bottom: 22px; }
+
+    .welcome-subtitle { margin-bottom: 16px; }
+
+    .welcome-message {
+        margin-top: 22px;
+        margin-bottom: 20px;
+    }
+
+    .note-content { gap: 12px; }
+    .note-card    { padding: 18px 22px; margin: 6px 0; }
+    .note-signature { margin-top: 14px; }
+
+    .promise-content { gap: 14px; }
+    .wish-lines      { margin: 10px 0; }
+
+    .gallery-content { gap: 10px; }
+
+    .featured-memory.memory-visible {
+        width: clamp(100px, 21vh, 128px);
+        height: clamp(114px, 24vh, 144px);
+        margin-top: 4px;
+    }
+
+    .featured-memory-thread { height: 14px; }
+    .featured-memory-heart  { top: 6px; font-size: 17px; }
+    .featured-memory-card   { top: 14px; padding: 5px 5px 8px; }
+
+    .toast-content { gap: 14px; }
+
+    #champagne-stage {
+        --glass-w: clamp(76px, 18vh, 100px);
+        height: clamp(210px, 38vh, 280px);
+    }
+
+    .rocket-stage {
+        height: clamp(150px, 24vh, 200px);
+    }
+
+    .reveal-content { gap: 12px; }
+
+    .reveal-stage {
+        --card-w: clamp(132px, 21vh, 164px);
+        --thread-rest: 46px;
+        --anchor-y: 34px;
+    }
+
+    .final-content { gap: 8px; }
+    .final-message-container { gap: 10px; }
+    .final-heart { margin-top: 2px; }
+}
+
+
+/* =========================================================
+   06b. SHORT SCREENS (wider than 620px) — compact card table
+   ========================================================= */
+
+@media (max-height: 720px) and (min-width: 621px) {
+
+    .gallery-content {
+        --card-w: clamp(130px, min(14.5vw, 27vh), 224px);
+        --deck-w: clamp(148px, min(16.2vw, 30vh), 248px);
+        --fan-step: 0.56;
+        --col-pad: 22px;
+    }
+
+    .memory-gallery {
+        padding: 6px 4px 8px;
+        gap: 24px;
+    }
+
+    .memory-deck {
+        --card-w: var(--deck-w);
+        --card-h: calc(var(--card-w) * 1.27);
+    }
+
+    .memory-collection {
+        height: calc(var(--card-h) + 24px);
+        padding: 12px var(--col-pad);
+    }
+
+    .memory-caption {
+        margin-top: 6px;
+        font-size: clamp(15px, 2.3vh, 22px);
+    }
+
+    .memory-date { font-size: 7.5px; }
+}
+
+
+/* =========================================================
+   07. LANDSCAPE PHONES / VERY SHORT SCREENS
+   ========================================================= */
+
+@media (max-height: 520px) and (orientation: landscape) {
+
+    .scene {
+        align-items: safe center;
+        padding: 16px 26px;
+    }
+
+    .welcome-subtitle { margin-bottom: 8px; }
+
+    .welcome-title { font-size: clamp(30px, 9vh, 40px); }
+    .welcome-name  { font-size: clamp(40px, 12vh, 54px); }
+
+    .welcome-message {
+        margin-top: 10px;
+        margin-bottom: 12px;
+        font-size: 11px;
+        line-height: 1.7;
+    }
+
+    .primary-button { padding: 10px 22px; }
+
+    .scene-subtitle,
+    .welcome-subtitle {
+        font-size: 8px;
+        letter-spacing: 0.22em;
+    }
+
+    .scene-title {
+        font-size: clamp(22px, 6vh, 30px);
+    }
+
+    /* The note overlay is exactly viewport height; removing the scene's
+       vertical padding stops it from creating a stray 40px scroll range. */
+    #note-screen { padding-top: 0; padding-bottom: 0; }
+
+    .note-content { gap: 8px; padding: 8px 0; }
+    .note-card    { padding: 12px 18px; margin: 2px 0; }
+    .note-message { font-size: 11px; line-height: 1.7; }
+    .note-signature { margin-top: 8px; font-size: 26px; }
+    .note-ps { margin-top: 6px; }
+
+    .rocket-stage {
+        height: clamp(112px, 26vh, 150px);
+        width: min(260px, 46vw);
+    }
+
+    .fireworks-intro { gap: 4px; }
+
+    .fireworks-actions { margin-top: 4px; }
+
+    /* Keep the decorative firework glow proportional to the short
+       viewport so it never adds phantom scroll height to the scene. */
+    #fireworks-screen .fireworks-content::before {
+        width: min(78vw, 84vh);
+        height: min(78vw, 84vh);
+    }
+
+    .fireworks-message {
+        min-height: 44px;
+        --msg-start: clamp(6px, 1.8vh, 12px);
+        --msg-drop: clamp(22px, 5.2vh, 34px);
+    }
+
+    #fireworks-message-text { font-size: clamp(16px, 4.4vh, 21px); }
+
+    .promise-content { gap: 6px; padding: 6px 0; }
+    .wish-lines  { margin: 6px 0; gap: 2px; }
+    .wish-line   { font-size: clamp(16px, 4.6vh, 22px); }
+    .wish-ending { margin-top: 8px; font-size: 11px; }
+    .promise-final-message { margin-top: 4px; }
+    .promise-final-message h3 { font-size: clamp(18px, 5vh, 24px); }
+    .promise-final-message p  { margin-top: 4px; font-size: 11px; }
+
+    /* Landscape: keep box + played-card row side by side to save height */
+    .gallery-content {
+        max-width: 860px;
+        gap: 6px;
+        --card-w: clamp(72px, 19.5vh, 106px);
+        --deck-w: clamp(78px, 21vh, 114px);
+        --fan-step: 0.54;
+        --col-pad: 10px;
+    }
+
+    .memory-gallery {
+        flex-direction: row;
+        gap: 12px;
+        max-width: 820px;
+        padding: 2px 4px 4px;
+    }
+
+    .memory-deck {
+        --card-w: var(--deck-w);
+        --card-h: calc(var(--card-w) * 1.27);
+    }
+
+    .memory-collection {
+        height: calc(var(--card-h) + 14px);
+        padding: 6px var(--col-pad);
+        border-radius: 20px;
+    }
+
+    .memory-box-number {
+        font-size: calc(var(--card-w) * 0.066);
+        letter-spacing: 0.1em;
+        margin-top: 5px;
+    }
+    .memory-box-tap {
+        font-size: calc(var(--card-w) * 0.058);
+        bottom: 8%;
+    }
+    .memory-caption  { font-size: clamp(10px, 2.8vh, 13px); margin-top: 3px; }
+    .memory-date     { font-size: 5.5px; margin-top: 1px; letter-spacing: 0.1em; }
+    .memory-hint     { font-size: 8px; letter-spacing: 0.08em; }
+    .featured-memory { display: none; }
+    .gallery-caption { font-size: 10px; }
+
+    .toast-content { gap: 6px; }
+    .toast-message h2 { font-size: clamp(18px, 5vh, 24px); }
+    .toast-message h3 { font-size: clamp(28px, 8vh, 38px); }
+    .toast-message p  { margin-top: 6px; font-size: 11px; }
+
+    #champagne-stage {
+        --glass-w: clamp(56px, 19vh, 84px);
+        height: clamp(140px, 42vh, 200px);
+    }
+
+    .reveal-content { gap: 6px; }
+    .reveal-stage {
+        --card-w: clamp(76px, 23vh, 104px);
+        --thread-rest: 26px;
+        --anchor-y: 24px;
+    }
+    .reveal-heart { font-size: 22px; }
+    .reveal-instruction { font-size: 10px; line-height: 1.5; }
+
+    /* Keep "For you" on a single line inside the smaller landscape card */
+    .reveal-card-front { font-size: clamp(20px, 6.2vh, 28px); }
+    .reveal-card-heart { font-size: 20px; }
+
+    .final-content { gap: 4px; }
+    .final-message-container { gap: 4px; }
+    .final-decoration { font-size: 16px; }
+    .final-title   { font-size: clamp(22px, 6.4vh, 32px); }
+    .final-love    { font-size: clamp(30px, 9vh, 44px); }
+    .final-message { margin-top: 2px; font-size: 12px; line-height: 1.5; max-width: 460px; }
+    .final-signature { font-size: 24px; }
+    .final-heart   { width: 24px; margin-top: 0; }
+    .final-year    { font-size: clamp(20px, 5.6vh, 28px); }
+    .final-closing { font-size: clamp(22px, 6.6vh, 32px); }
+}
+
+
+/* =========================================================
+   08. TOUCH DEVICES — neutralise hover-only transforms
+   ========================================================= */
+
+@media (hover: none) and (pointer: coarse) {
+
+    .primary-button:hover {
+        transform: none;
+        background: linear-gradient(
+            135deg,
+            rgba(255, 224, 152, 0.32) 0%,
+            rgba(255, 255, 255, 0.15) 52%,
+            rgba(255, 206, 128, 0.22) 100%
+        );
+        border-color: rgba(255, 231, 172, 0.92);
+        box-shadow:
+            0 10px 26px rgba(8, 12, 66, 0.34),
+            0 0 22px rgba(255, 208, 122, 0.3),
+            inset 0 1px 0 rgba(255, 255, 255, 0.42),
+            inset 0 -12px 18px rgba(255, 186, 98, 0.14);
+    }
+
+    .primary-button:hover::before { left: -120%; }
+
+    .primary-button:active { transform: scale(0.96); }
+
+    /* Gallery: no sticky hover on touch — only a pressed state */
+    .memory-box:active {
+        transform: translateY(0) scale(0.97) rotate(0deg);
+    }
+
+    .collected-card:hover,
+    .collected-card:focus-visible {
+        transform: translateY(var(--dy, 0px)) rotate(var(--rot, 0deg));
+        box-shadow:
+            0 16px 30px rgba(8, 10, 62, 0.42),
+            inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+            0 0 22px rgba(255, 224, 160, 0.2);
+    }
+
+    .collected-card:active {
+        transform:
+            translateY(var(--dy, 0px)) rotate(var(--rot, 0deg)) scale(0.96);
+    }
+
+    .sound-toggle:hover {
+        transform: none;
+        border-color: rgba(255, 231, 176, 0.78);
+    }
+
+    .sound-toggle:active { transform: scale(0.94); }
+}
+
+
+/* =========================================================
+   09. HIGH DPI SCREENS
+   ========================================================= */
+
+@media (min-resolution: 2dppx) {
+
+    .ambient-glow {
+        opacity: 0.95;
+    }
+}
+
+
+/* =========================================================
+   END OF RESPONSIVE STYLESHEET
+   ========================================================= */

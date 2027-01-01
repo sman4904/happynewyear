@@ -1,0 +1,633 @@
+/* =========================================================
+   HAPPY NEW YEAR 2027 — CHAMPAGNE TOAST
+   Crystal flutes, golden liquid and clink sparkles.
+
+   All choreography (entrance, approach, clink, recoil, bubbles,
+   sparkles) is driven by js/champagne.js. CSS only paints the
+   glasses and exposes small animation hooks:
+     .bubbles-active   bubbles rise inside the liquid
+     .toast-sparkle    golden sparks at the contact point
+     .champagne-impact soft flash at the contact point
+   ========================================================= */
+
+#champagne-stage {
+
+    --glass-w: clamp(92px, 10.5vw, 124px);
+    --glass-h: calc(var(--glass-w) * 2.45);
+
+    position: relative;
+
+    width: min(620px, 94vw);
+    height: clamp(270px, 42vh, 372px);
+
+    margin: 0 auto;
+
+    pointer-events: none;
+    perspective: 1200px;
+}
+
+
+/* =========================================================
+   01. GLASS SHELL
+   JS sets: transform: translate3d(x, y, 0) rotate(r) scale(s)
+   and opacity on every frame.
+   ========================================================= */
+
+.champagne-glass {
+
+    position: absolute;
+    left: 50%;
+    top: 50%;
+
+    width: var(--glass-w);
+    height: var(--glass-h);
+
+    margin-left: calc(var(--glass-w) / -2);
+    margin-top: calc(var(--glass-h) / -2);
+
+    opacity: 0;
+
+    transform-origin: 50% 88%;
+    will-change: transform, opacity;
+
+    filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.28));
+}
+
+.glass-left  { z-index: 2; }
+.glass-right { z-index: 3; }
+
+
+/* =========================================================
+   02. BOWL
+   ========================================================= */
+
+.glass-bowl {
+
+    position: absolute;
+    top: 0;
+    left: 0;
+
+    width: 100%;
+    height: 64%;
+
+    overflow: hidden;
+
+    /* ellipse rim → rounded shoulders → tapered bottom meeting the stem */
+    border-radius:
+        47% 47% 42% 42% /
+        11% 11% 82% 82%;
+
+    border: 1.5px solid rgba(255, 255, 255, 0.55);
+    border-top-color: rgba(255, 255, 255, 0.82);
+
+    background:
+        linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.07) 0%,
+            rgba(222, 242, 255, 0.20) 9%,
+            rgba(255, 255, 255, 0.05) 24%,
+            rgba(255, 255, 255, 0.17) 46%,
+            rgba(255, 255, 255, 0.05) 68%,
+            rgba(212, 236, 255, 0.20) 88%,
+            rgba(255, 255, 255, 0.07) 100%
+        );
+
+    box-shadow:
+        inset 7px 0 11px rgba(255, 255, 255, 0.22),
+        inset -7px 0 12px rgba(158, 200, 242, 0.20),
+        inset 0 -12px 18px rgba(255, 255, 255, 0.14),
+        inset 0 5px 9px rgba(255, 255, 255, 0.18),
+        0 0 14px rgba(214, 236, 255, 0.12);
+
+    -webkit-backdrop-filter: blur(1.5px);
+    backdrop-filter: blur(1.5px);
+}
+
+
+/* =========================================================
+   03. GOLDEN LIQUID
+   ========================================================= */
+
+.glass-liquid {
+
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    bottom: 1%;
+
+    height: 47%;
+
+    overflow: hidden;
+
+    border-radius:
+        4% 4% 46% 46% /
+        3% 3% 88% 88%;
+
+    background:
+        linear-gradient(
+            90deg,
+            rgba(150, 92, 22, 0.92) 0%,
+            rgba(226, 164, 52, 0.93) 16%,
+            rgba(255, 224, 132, 0.96) 47%,
+            rgba(232, 166, 48, 0.94) 80%,
+            rgba(146, 88, 20, 0.92) 100%
+        );
+
+    box-shadow:
+        inset 5px 0 8px rgba(255, 246, 200, 0.38),
+        inset -5px 0 9px rgba(105, 60, 14, 0.28),
+        0 0 16px rgba(255, 194, 86, 0.16);
+
+    z-index: 2;
+}
+
+/* Liquid surface ellipse */
+.liquid-surface {
+
+    display: block;
+
+    position: absolute;
+    top: 0;
+    left: -2%;
+
+    width: 104%;
+    height: 9%;
+
+    border-radius: 50%;
+
+    background:
+        linear-gradient(
+            90deg,
+            #cf8f30 0%,
+            #ffeab0 34%,
+            #fff6d6 50%,
+            #ffeab0 66%,
+            #cf8f30 100%
+        );
+
+    box-shadow:
+        0 0 9px rgba(255, 229, 160, 0.75),
+        0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* Moving shimmer across the liquid */
+.glass-liquid::after {
+
+    content: "";
+
+    position: absolute;
+    inset: 0;
+
+    background:
+        linear-gradient(
+            112deg,
+            transparent 22%,
+            rgba(255, 255, 255, 0.24) 46%,
+            transparent 66%
+        );
+
+    transform: translateX(-35%);
+    opacity: 0.5;
+
+    pointer-events: none;
+}
+
+.champagne-glass.bubbles-active .glass-liquid::after {
+    animation: champagneShimmer 3.2s ease-in-out infinite;
+}
+
+@keyframes champagneShimmer {
+    0%, 100% { transform: translateX(-35%); opacity: 0.35; }
+    50%      { transform: translateX(35%);  opacity: 0.8; }
+}
+
+
+/* =========================================================
+   04. BUBBLES (created by champagne.js inside .glass-bubbles)
+   ========================================================= */
+
+.glass-bubbles {
+
+    position: absolute;
+    inset: 0;
+
+    overflow: hidden;
+
+    z-index: 5;
+    pointer-events: none;
+}
+
+.glass-bubble {
+
+    position: absolute;
+    bottom: 2%;
+
+    left: var(--bubble-x, 50%);
+
+    width: var(--bubble-size, 4px);
+    height: var(--bubble-size, 4px);
+
+    border-radius: 50%;
+
+    background:
+        radial-gradient(
+            circle at 32% 30%,
+            rgba(255, 255, 255, 0.98) 0%,
+            rgba(255, 238, 184, 0.65) 42%,
+            rgba(255, 255, 255, 0.15) 72%
+        );
+
+    box-shadow: 0 0 4px rgba(255, 255, 255, 0.65);
+
+    opacity: 0;
+}
+
+.champagne-glass.bubbles-active .glass-bubble {
+
+    animation:
+        champagneBubble var(--bubble-duration, 3s)
+        linear var(--bubble-delay, 0s) infinite;
+}
+
+@keyframes champagneBubble {
+
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 0, 0) scale(0.55);
+    }
+
+    12% { opacity: 0.9; }
+
+    70% { opacity: 0.75; }
+
+    100% {
+        opacity: 0;
+        transform:
+            translate3d(var(--bubble-drift, 0px), var(--bubble-rise, -90px), 0)
+            scale(1.18);
+    }
+}
+
+
+/* =========================================================
+   05. GLASS HIGHLIGHTS
+   ========================================================= */
+
+.glass-shine {
+
+    display: block;
+
+    position: absolute;
+    left: 13%;
+    top: 9%;
+
+    width: 10%;
+    height: 60%;
+
+    border-radius: 50%;
+
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.92) 0%,
+            rgba(255, 255, 255, 0.30) 52%,
+            transparent 100%
+        );
+
+    filter: blur(0.5px);
+    transform: rotate(4deg);
+
+    z-index: 6;
+    pointer-events: none;
+}
+
+.glass-rim {
+
+    display: block;
+
+    position: absolute;
+    top: 0;
+    left: -1%;
+
+    width: 102%;
+    height: 6.5%;
+
+    border-radius: 50%;
+
+    border-top: 2px solid rgba(255, 255, 255, 0.95);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.36) 0%,
+            rgba(255, 255, 255, 0.04) 70%,
+            transparent 100%
+        );
+
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.22);
+
+    z-index: 7;
+    pointer-events: none;
+}
+
+
+/* =========================================================
+   06. STEM, BASE & OUTER SPARKLES
+   ========================================================= */
+
+.glass-stem {
+
+    position: absolute;
+
+    top: 63%;
+    left: 50%;
+
+    width: 5px;
+    height: 31%;
+
+    margin-left: -2.5px;
+
+    border-radius: 50%;
+
+    background:
+        linear-gradient(
+            90deg,
+            rgba(178, 208, 236, 0.55) 0%,
+            rgba(255, 255, 255, 0.97) 46%,
+            rgba(190, 218, 244, 0.5) 100%
+        );
+
+    box-shadow: 1px 0 3px rgba(255, 255, 255, 0.3);
+
+    z-index: 1;
+}
+
+.glass-stem::after {
+
+    content: "";
+
+    position: absolute;
+    left: 1px;
+    top: 8%;
+
+    width: 1px;
+    height: 80%;
+
+    background: rgba(255, 255, 255, 0.85);
+}
+
+.glass-base {
+
+    position: absolute;
+
+    left: 50%;
+    bottom: 0;
+
+    width: 56%;
+    height: 5.5%;
+
+    margin-left: -28%;
+
+    border-radius: 50%;
+
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.95) 0%,
+            rgba(192, 218, 242, 0.42) 46%,
+            rgba(255, 255, 255, 0.8) 100%
+        );
+
+    border: 1px solid rgba(255, 255, 255, 0.68);
+
+    box-shadow:
+        0 4px 9px rgba(0, 0, 0, 0.25),
+        0 0 9px rgba(255, 255, 255, 0.25);
+
+    z-index: 1;
+}
+
+.glass-highlight {
+
+    position: absolute;
+
+    top: 5%;
+    left: 11%;
+
+    width: 3px;
+    height: 26%;
+
+    border-radius: 50%;
+
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.95) 0%,
+            rgba(255, 255, 255, 0.1) 100%
+        );
+
+    filter: blur(0.4px);
+
+    z-index: 8;
+    pointer-events: none;
+}
+
+.glass-reflection {
+
+    position: absolute;
+
+    top: 16%;
+    right: 10%;
+
+    width: 2px;
+    height: 17%;
+
+    border-radius: 50%;
+
+    background: rgba(255, 255, 255, 0.55);
+
+    z-index: 8;
+    pointer-events: none;
+}
+
+
+/* =========================================================
+   07. CLINK SPARKLES & IMPACT FLASH
+   JS creates .toast-sparkle elements inside #toast-sparkles and
+   one .champagne-impact element inside #champagne-stage.
+   ========================================================= */
+
+.toast-sparkles {
+
+    position: absolute;
+    inset: 0;
+
+    z-index: 12;
+
+    overflow: visible;
+
+    pointer-events: none;
+}
+
+.toast-sparkle {
+
+    position: absolute;
+
+    left: var(--x, 50%);
+    top: var(--y, 30%);
+
+    width: var(--size, 7px);
+    height: var(--size, 7px);
+
+    border-radius: 50%;
+
+    background:
+        radial-gradient(
+            circle,
+            #ffffff 0%,
+            #fff0b8 35%,
+            rgba(255, 196, 90, 0) 72%
+        );
+
+    box-shadow:
+        0 0 10px #fff0b8,
+        0 0 22px rgba(255, 200, 96, 0.9),
+        0 0 34px rgba(255, 170, 60, 0.5);
+
+    opacity: 0;
+
+    transform:
+        translate(-50%, -50%)
+        translate(0, 0)
+        scale(0.2)
+        rotate(0deg);
+
+    animation:
+        toastSparkle var(--duration, 0.95s)
+        cubic-bezier(0.15, 0.75, 0.3, 1)
+        var(--delay, 0s) forwards;
+}
+
+.toast-sparkle.is-star {
+
+    border-radius: 0;
+
+    background: linear-gradient(135deg, #fffdf2, #ffd67a 55%, #ffb347);
+
+    box-shadow:
+        0 0 9px #ffe6a6,
+        0 0 22px rgba(255, 190, 80, 0.7);
+
+    clip-path:
+        polygon(
+            50% 0%, 61% 39%, 100% 50%, 61% 61%,
+            50% 100%, 39% 61%, 0% 50%, 39% 39%
+        );
+}
+
+@keyframes toastSparkle {
+
+    0% {
+        opacity: 0;
+        transform:
+            translate(-50%, -50%)
+            translate(0, 0)
+            scale(0.2)
+            rotate(0deg);
+    }
+
+    14% { opacity: 1; }
+
+    100% {
+        opacity: 0;
+        transform:
+            translate(-50%, -50%)
+            translate(var(--dx, 30px), var(--dy, -40px))
+            scale(var(--end-scale, 0.9))
+            rotate(var(--spin, 120deg));
+    }
+}
+
+.champagne-impact {
+
+    position: absolute;
+
+    left: var(--contact-x, 50%);
+    top: var(--contact-y, 10%);
+
+    width: 26px;
+    height: 26px;
+
+    margin-left: -13px;
+    margin-top: -13px;
+
+    border-radius: 50%;
+
+    background:
+        radial-gradient(
+            circle,
+            #fffdf0 0%,
+            rgba(255, 236, 176, 0.92) 26%,
+            rgba(255, 198, 92, 0.55) 55%,
+            rgba(255, 190, 90, 0) 74%
+        );
+
+    box-shadow:
+        0 0 18px rgba(255, 232, 170, 0.9),
+        0 0 44px rgba(255, 190, 88, 0.6);
+
+    opacity: 0;
+
+    z-index: 11;
+    pointer-events: none;
+
+    animation: champagneImpact 0.72s ease-out forwards;
+}
+
+.champagne-impact::after {
+
+    content: "";
+
+    position: absolute;
+    inset: -8px;
+
+    border-radius: 50%;
+
+    border: 1.5px solid rgba(255, 236, 180, 0.85);
+
+    animation: champagneImpactRing 0.72s ease-out forwards;
+}
+
+@keyframes champagneImpact {
+
+    0%   { opacity: 0; transform: scale(0.2); }
+    20%  { opacity: 1; transform: scale(1.15); }
+    100% { opacity: 0; transform: scale(1.75); }
+}
+
+@keyframes champagneImpactRing {
+
+    0%   { opacity: 0.9; transform: scale(0.3); }
+    100% { opacity: 0;   transform: scale(2.6); }
+}
+
+
+/* =========================================================
+   08. REDUCED MOTION
+   (global reduced-motion rule already zeroes durations; this
+   only hides decorative sparkles that would otherwise linger)
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .toast-sparkles,
+    .champagne-impact,
+    .glass-bubble {
+        display: none;
+    }
+
+    .champagne-glass.bubbles-active .glass-liquid::after {
+        animation: none;
+    }
+}
