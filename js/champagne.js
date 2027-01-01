@@ -46,6 +46,8 @@
     }
 
     const stage = document.getElementById("champagne-stage");
+    const restCanvas = document.getElementById("restaurant-canvas");
+    const restCtx = restCanvas ? restCanvas.getContext("2d") : null;
     const leftGlass = stage ? stage.querySelector(".glass-left") : null;
     const rightGlass = stage ? stage.querySelector(".glass-right") : null;
     const messageEl = document.getElementById("toast-message");
@@ -53,6 +55,294 @@
     const bubbleContainers = stage
         ? Array.from(stage.querySelectorAll(".glass-bubbles"))
         : [];
+
+    /* -------------------------------------
+       CANDLELIT ROOFTOP RESTAURANT BACKDROP
+       Static interior + f/1.4 city bokeh + fairy lights + perspective
+       linen table cached once per resize for zero-lag 60fps. Only the
+       candle flames, warm bounce light & bokeh shimmer update per frame.
+    ------------------------------------- */
+
+    const restStatic = document.createElement("canvas");
+    const restStaticCtx = restStatic.getContext("2d");
+    let restW = 0;
+    let restH = 0;
+    let restDpr = 1;
+    let restDirty = true;
+    let restBokeh = [];
+    let restCandles = [];
+    let clinkGlow = 0; // warm table flash when rims collide
+
+    function seededRng(seed) {
+        let a = seed >>> 0;
+        return () => {
+            a |= 0;
+            a = (a + 0x6d2b79f5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    function ensureRestaurantCanvas() {
+        if (!restCanvas || !restCtx) return false;
+        const cw = Math.round(restCanvas.clientWidth || window.innerWidth);
+        const ch = Math.round(restCanvas.clientHeight || window.innerHeight);
+        const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+
+        if (cw !== restW || ch !== restH || ratio !== restDpr) {
+            restW = cw;
+            restH = ch;
+            restDpr = ratio;
+            restCanvas.width = Math.round(cw * ratio);
+            restCanvas.height = Math.round(ch * ratio);
+            restStatic.width = Math.round(cw * ratio);
+            restStatic.height = Math.round(ch * ratio);
+            restDirty = true;
+        }
+
+        restCtx.setTransform(restDpr, 0, 0, restDpr, 0, 0);
+        if (restDirty) buildRestaurantStatic(restW, restH);
+        return true;
+    }
+
+    function buildRestaurantStatic(W, H) {
+        restDirty = false;
+        const g = restStaticCtx;
+        g.setTransform(restDpr, 0, 0, restDpr, 0, 0);
+        g.clearRect(0, 0, W, H);
+
+        const rng = seededRng(20270505);
+        const horizonY = H * 0.72;
+
+        /* 1. Night city view outside the panoramic rooftop windows */
+        const sky = g.createLinearGradient(0, 0, 0, horizonY);
+        sky.addColorStop(0, "#0b0d1f");
+        sky.addColorStop(0.55, "#191529");
+        sky.addColorStop(1, "#2f1e26");
+        g.fillStyle = sky;
+        g.fillRect(0, 0, W, horizonY + 8);
+
+        /* Soft out-of-focus distant city skyline silhouette */
+        let bx = -20;
+        while (bx < W + 20) {
+            const bw = 42 + rng() * 90;
+            const bh = H * (0.1 + rng() * 0.24);
+            g.fillStyle = "rgba(18, 12, 24, 0.56)";
+            g.fillRect(bx, horizonY - bh, bw, bh + 12);
+            bx += bw - 10;
+        }
+
+        /* 2. Dreamy f/1.4 golden/champagne city bokeh orbs outside the glass */
+        restBokeh = [];
+        const bokehColors = [
+            "255, 212, 134",
+            "255, 236, 188",
+            "255, 174, 112",
+            "255, 188, 198",
+            "186, 212, 255"
+        ];
+        const orbCount = Math.round(clamp((W * H) / 26000, 24, 48));
+        for (let i = 0; i < orbCount; i++) {
+            const r = 10 + rng() * 44;
+            const x = rng() * W;
+            const y = H * (0.08 + rng() * 0.62);
+            const col = bokehColors[Math.floor(rng() * bokehColors.length)];
+            const a = 0.09 + rng() * 0.2;
+            restBokeh.push({ x, y, r, col, a, ph: rng() * Math.PI * 2, sp: 0.7 + rng() * 1.4 });
+        }
+
+        /* 3. Draped overhead bistro fairy-light garlands */
+        const drawGarland = (x0, y0, cx, cy, x1, y1, bulbs) => {
+            g.strokeStyle = "rgba(38, 22, 20, 0.55)";
+            g.lineWidth = 1.6;
+            g.beginPath();
+            g.moveTo(x0, y0);
+            g.quadraticCurveTo(cx, cy, x1, y1);
+            g.stroke();
+
+            for (let i = 1; i < bulbs; i++) {
+                const t = i / bulbs;
+                const u = 1 - t;
+                const px = u * u * x0 + 2 * u * t * cx + t * t * x1;
+                const py = u * u * y0 + 2 * u * t * cy + t * t * y1;
+                const halo = g.createRadialGradient(px, py, 1, px, py, 18);
+                halo.addColorStop(0, "rgba(255, 246, 214, 0.92)");
+                halo.addColorStop(0.28, "rgba(255, 204, 114, 0.42)");
+                halo.addColorStop(1, "rgba(255, 168, 76, 0)");
+                g.fillStyle = halo;
+                g.beginPath();
+                g.arc(px, py, 18, 0, Math.PI * 2);
+                g.fill();
+
+                g.fillStyle = "#fff7dc";
+                g.beginPath();
+                g.arc(px, py, 2.6, 0, Math.PI * 2);
+                g.fill();
+            }
+        };
+
+        drawGarland(-10, H * 0.06, W * 0.26, H * 0.24, W * 0.52, H * 0.04, 11);
+        drawGarland(W * 0.48, H * 0.04, W * 0.74, H * 0.24, W + 10, H * 0.06, 11);
+
+        /* 4. Architectural dark walnut window mullions / tall pillars */
+        const drawPillar = (px, pw) => {
+            const pg = g.createLinearGradient(px, 0, px + pw, 0);
+            pg.addColorStop(0, "#12090d");
+            pg.addColorStop(0.35, "#2b1618");
+            pg.addColorStop(0.55, "#3a1e1d");
+            pg.addColorStop(1, "#0d0609");
+            g.fillStyle = pg;
+            g.fillRect(px, 0, pw, horizonY + 14);
+
+            // Subtle warm rim sheen catching the candlelight
+            g.fillStyle = "rgba(255, 198, 128, 0.12)";
+            g.fillRect(px + (px < W * 0.5 ? pw - 2 : 0), 0, 2, horizonY);
+        };
+
+        const sideW = Math.max(20, W * 0.045);
+        drawPillar(0, sideW);
+        drawPillar(W - sideW, sideW);
+        if (W > 700) {
+            drawPillar(W * 0.22, Math.max(10, W * 0.012));
+            drawPillar(W * 0.77, Math.max(10, W * 0.012));
+        }
+
+        // Subtle warm sheer side curtains framing the edges
+        const drawCurtain = isLeft => {
+            const cw = Math.min(130, W * 0.11);
+            const cg = g.createLinearGradient(isLeft ? 0 : W, 0, isLeft ? cw : W - cw, 0);
+            cg.addColorStop(0, "rgba(42, 16, 22, 0.85)");
+            cg.addColorStop(0.6, "rgba(62, 22, 28, 0.36)");
+            cg.addColorStop(1, "rgba(62, 22, 28, 0)");
+            g.fillStyle = cg;
+            g.fillRect(isLeft ? 0 : W - cw, 0, cw, horizonY + 20);
+        };
+        drawCurtain(true);
+        drawCurtain(false);
+
+        /* 5. Perspective fine-dining table with crisp linen cloth */
+        const tableTopY = horizonY;
+        const tableGrad = g.createLinearGradient(0, tableTopY, 0, H);
+        tableGrad.addColorStop(0, "#3b2324");
+        tableGrad.addColorStop(0.14, "#4b2c2a");
+        tableGrad.addColorStop(0.55, "#2b1617");
+        tableGrad.addColorStop(1, "#160a0d");
+        g.fillStyle = tableGrad;
+        g.fillRect(0, tableTopY, W, H - tableTopY);
+
+        /* Soft curved table edge highlight + velvet tablecloth shimmer */
+        const rimGrad = g.createLinearGradient(0, tableTopY, 0, tableTopY + 18);
+        rimGrad.addColorStop(0, "rgba(255, 224, 178, 0.32)");
+        rimGrad.addColorStop(1, "rgba(255, 200, 130, 0)");
+        g.fillStyle = rimGrad;
+        g.fillRect(0, tableTopY, W, 18);
+
+        /* Two tabletop votive candles framing the toast symmetrically */
+        restCandles = [];
+        const cOffset = clamp(W * 0.31, 145, 360);
+        const cY = tableTopY + Math.max(16, (H - tableTopY) * 0.2);
+        [W * 0.5 - cOffset, W * 0.5 + cOffset].forEach((cx, i) => {
+            if (cx < 26 || cx > W - 26) return;
+            restCandles.push({ x: cx, y: cY, ph: i * 2.4 });
+
+            // Glass votive holder base & shadow
+            g.fillStyle = "rgba(0, 0, 0, 0.38)";
+            g.beginPath();
+            g.ellipse(cx, cY + 15, 22, 6, 0, 0, Math.PI * 2);
+            g.fill();
+
+            const cupG = g.createLinearGradient(cx - 14, cY, cx + 14, cY);
+            cupG.addColorStop(0, "rgba(180, 120, 68, 0.32)");
+            cupG.addColorStop(0.45, "rgba(255, 232, 186, 0.52)");
+            cupG.addColorStop(1, "rgba(130, 74, 38, 0.28)");
+            g.fillStyle = cupG;
+            g.beginPath();
+            g.roundRect(cx - 13, cY - 12, 26, 26, 4);
+            g.fill();
+            g.strokeStyle = "rgba(255, 234, 192, 0.45)";
+            g.lineWidth = 1;
+            g.stroke();
+
+            // Warm ivory wax column inside holder
+            g.fillStyle = "#f2dec0";
+            g.fillRect(cx - 9, cY - 2, 18, 13);
+        });
+    }
+
+    function drawRestaurantFrame(time, dt) {
+        if (!ensureRestaurantCanvas()) return;
+
+        restCtx.clearRect(0, 0, restW, restH);
+        restCtx.drawImage(restStatic, 0, 0, restW, restH);
+
+        /* Soft drifting bokeh shimmer outside the tall restaurant windows */
+        restCtx.save();
+        restCtx.globalCompositeOperation = "lighter";
+        for (let i = 0; i < restBokeh.length; i++) {
+            const b = restBokeh[i];
+            const pulse = 0.78 + 0.22 * Math.sin(time * b.sp + b.ph);
+            const grad = restCtx.createRadialGradient(b.x, b.y, b.r * 0.1, b.x, b.y, b.r);
+            grad.addColorStop(0, `rgba(${b.col}, ${(b.a * pulse * 0.85).toFixed(3)})`);
+            grad.addColorStop(0.76, `rgba(${b.col}, ${(b.a * pulse).toFixed(3)})`);
+            grad.addColorStop(1, `rgba(${b.col}, 0)`);
+            restCtx.fillStyle = grad;
+            restCtx.beginPath();
+            restCtx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            restCtx.fill();
+        }
+        restCtx.restore();
+
+        /* Soft central warm glow across the tablecloth right beneath the flutes */
+        clinkGlow = Math.max(0, clinkGlow - dt * 1.4);
+        const cx = restW * 0.5;
+        const tableGlowY = restH * 0.78;
+        const tableR = clamp(restW * 0.34, 180, 420);
+        const tg = restCtx.createRadialGradient(cx, tableGlowY, 8, cx, tableGlowY, tableR);
+        const gStrength = 0.18 + 0.04 * Math.sin(time * 3.1) + clinkGlow * 0.28;
+        tg.addColorStop(0, `rgba(255, 224, 152, ${gStrength.toFixed(3)})`);
+        tg.addColorStop(0.45, `rgba(255, 168, 86, ${(gStrength * 0.42).toFixed(3)})`);
+        tg.addColorStop(1, "rgba(255, 140, 62, 0)");
+        restCtx.fillStyle = tg;
+        restCtx.fillRect(cx - tableR, tableGlowY - tableR * 0.5, tableR * 2, tableR);
+
+        /* Live flickering tabletop votive flames */
+        for (let i = 0; i < restCandles.length; i++) {
+            const c = restCandles[i];
+            const flick = 0.92 + 0.08 * Math.sin(time * 13.5 + c.ph) + 0.05 * Math.cos(time * 22.1 + c.ph);
+            const sway = Math.sin(time * 10.2 + c.ph) * 2.2;
+            const fx = c.x;
+            const fy = c.y - 4;
+
+            // Warm candlelight pool on the linen
+            const cg = restCtx.createRadialGradient(fx, fy - 6, 2, fx, fy, 110 * flick);
+            cg.addColorStop(0, `rgba(255, 232, 162, ${(0.52 * flick).toFixed(3)})`);
+            cg.addColorStop(0.32, `rgba(255, 168, 72, ${(0.22 * flick).toFixed(3)})`);
+            cg.addColorStop(1, "rgba(255, 130, 42, 0)");
+            restCtx.fillStyle = cg;
+            restCtx.beginPath();
+            restCtx.arc(fx, fy, 110 * flick, 0, Math.PI * 2);
+            restCtx.fill();
+
+            // Outer orange flame
+            restCtx.fillStyle = "#ff9628";
+            restCtx.beginPath();
+            restCtx.moveTo(fx - 4.5, fy);
+            restCtx.quadraticCurveTo(fx - 6.5, fy - 12, fx + sway, fy - 22 * flick);
+            restCtx.quadraticCurveTo(fx + 6.5, fy - 12, fx + 4.5, fy);
+            restCtx.closePath();
+            restCtx.fill();
+
+            // White-hot inner teardrop
+            restCtx.fillStyle = "#fff8dc";
+            restCtx.beginPath();
+            restCtx.moveTo(fx - 2.2, fy - 1);
+            restCtx.quadraticCurveTo(fx - 3, fy - 7, fx + sway * 0.55, fy - 13 * flick);
+            restCtx.quadraticCurveTo(fx + 3, fy - 7, fx + 2.2, fy - 1);
+            restCtx.closePath();
+            restCtx.fill();
+        }
+    }
 
     /* -------------------------------------
        MATH HELPERS
@@ -101,6 +391,7 @@
     }
 
     window.addEventListener("resize", () => {
+        restDirty = true;
         if (active) refreshGeometry();
     });
 
@@ -319,6 +610,7 @@
 
     function triggerClink(g) {
         clinked = true;
+        clinkGlow = 1.0;
 
         const cx = g.contact.x;
         const cy = g.contact.y;
@@ -443,9 +735,11 @@
         if (startTs === null) startTs = timestamp;
         if (lastTs === null) lastTs = timestamp;
 
+        const dt = clamp((timestamp - lastTs) / 1000, 0, 0.05);
         lastTs = timestamp;
         elapsed = Math.max(0, (timestamp - startTs) / 1000);
 
+        drawRestaurantFrame(elapsed, dt);
         render(elapsed);
 
         rafId = requestAnimationFrame(frame);
@@ -516,6 +810,11 @@
             glass.style.opacity = "";
         });
 
+        if (restCtx && restW && restH) {
+            restCtx.clearRect(0, 0, restW, restH);
+        }
+        clinkGlow = 0;
+
         if (messageEl) {
             messageEl.classList.remove("visible");
         }
@@ -545,10 +844,12 @@
         refreshGeometry();
 
         if (REDUCED_MOTION) {
+            drawRestaurantFrame(0, 0);
             startReduced();
             return;
         }
 
+        drawRestaurantFrame(0, 0);
         render(0);
         rafId = requestAnimationFrame(frame);
     }

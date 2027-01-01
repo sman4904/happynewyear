@@ -1655,6 +1655,23 @@ p {
 
 #toast-screen {
     text-align: center;
+
+    /* Intimate candlelit rooftop restaurant ambiance — scoped strictly to Scene 5. */
+    background:
+        radial-gradient(ellipse 75% 48% at 50% 82%, rgba(255, 174, 92, 0.22) 0%, rgba(154, 78, 42, 0.14) 38%, transparent 72%),
+        radial-gradient(ellipse 64% 48% at 14% 26%, rgba(88, 38, 46, 0.36) 0%, transparent 62%),
+        radial-gradient(ellipse 64% 48% at 86% 24%, rgba(88, 38, 46, 0.36) 0%, transparent 62%),
+        linear-gradient(180deg, #100b18 0%, #1d111a 46%, #2a1618 78%, #1d0e11 100%);
+}
+
+.restaurant-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+    z-index: 1;
 }
 
 .toast-content {
