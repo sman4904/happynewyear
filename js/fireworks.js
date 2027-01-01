@@ -188,6 +188,7 @@
         window.Fireworks3D = Object.freeze({
             arm() { fallbackComplete(); },
             start() { fallbackComplete(); },
+            lightNext() { fallbackComplete(); return true; },
             stop() {
                 window.clearTimeout(fallbackTimer);
                 fallbackTimer = null;
@@ -196,6 +197,7 @@
             isArmed() { return false; },
             isCompleted() { return false; },
             getExplosionCount() { return 0; },
+            getAmbientCount() { return 0; },
             getPhase() { return "idle"; }
         });
         return;
@@ -206,6 +208,17 @@
        onto the main canvas with "lighter" — long-exposure trails. */
     const fxCanvas = document.createElement("canvas");
     const fxCtx = fxCanvas.getContext("2d");
+
+    /* Cached dark city skyline canvases (built once per resize → zero lag).
+       Far silhouette sits BEHIND distant celebration fireworks; mid +
+       foreground towers with warm lit windows sit IN FRONT of them! */
+    const cityFarCanvas = document.createElement("canvas");
+    const cityFarCtx = cityFarCanvas.getContext("2d");
+    const cityFrontCanvas = document.createElement("canvas");
+    const cityFrontCtx = cityFrontCanvas.getContext("2d");
+    let cityStars = [];
+    let cityBeacons = [];
+    let cityDirty = true;
 
     /* -------------------------------------
        SMALL MATH HELPERS
@@ -329,6 +342,25 @@
     let smokes = [];
     let flashes = [];
 
+    /* Distant ambient fireworks ("other people celebrating"): tiny,
+       dim background bursts driven on their own wall clock while the
+       scene is armed or playing. They are purely decorative and never
+       touch rockets, messages, explosionCount or completion. */
+    let ambientBursts = [];
+    let ambientSpawnAt = 0.3;
+    let ambientStartTs = null;
+    let ambientElapsed = 0;
+    let showCleared = false;
+
+    const AMBIENT_PALETTE = [
+        ["#ffd98a", "#fff0c2"],
+        ["#ff9ec4", "#ffd2e4"],
+        ["#c9b6ff", "#e9e0ff"],
+        ["#9fd8ff", "#dcf3ff"],
+        ["#a8f0d0", "#e2fff2"],
+        ["#ffb78a", "#ffe0cc"]
+    ];
+
     /* -------------------------------------
        CANVAS SIZING (DPR aware, CSS-pixel drawing)
     ------------------------------------- */
@@ -353,6 +385,11 @@
             canvas.height = ph;
             fxCanvas.width = pw;
             fxCanvas.height = ph;
+            cityFarCanvas.width = pw;
+            cityFarCanvas.height = ph;
+            cityFrontCanvas.width = pw;
+            cityFrontCanvas.height = ph;
+            cityDirty = true;
 
             fxCtx.setTransform(1, 0, 0, 1, 0, 0);
             fxCtx.clearRect(0, 0, pw, ph);
@@ -360,7 +397,223 @@
 
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (cityDirty) {
+            buildCitySkyline(w, h);
+        }
         return true;
+    }
+
+    /* -------------------------------------
+       REALISTIC DARK CITY SKYLINE (cached per resize)
+       Three atmospheric depth layers + warm lit apartment windows +
+       rooftop antennae & water tanks + blinking red tower beacons.
+       Strictly dark & architectural — zero people.
+    ------------------------------------- */
+
+    function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+            a |= 0;
+            a = (a + 0x6d2b79f5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    function drawBuildingWindows(g, bx, by, bw, bh, rng, warmBias, scale) {
+        const padX = Math.max(3, bw * 0.12);
+        const padTop = Math.max(5, Math.min(14, bh * 0.08));
+        const colStep = Math.max(5.5, 7.2 * scale);
+        const rowStep = Math.max(7.5, 9.6 * scale);
+        const winW = Math.max(2, colStep * 0.48);
+        const winH = Math.max(2.6, rowStep * 0.5);
+
+        const cols = Math.floor((bw - padX * 2) / colStep);
+        const rows = Math.floor((bh - padTop - 8) / rowStep);
+        if (cols < 1 || rows < 1) return;
+
+        const startX = bx + (bw - cols * colStep) * 0.5 + (colStep - winW) * 0.5;
+        const startY = by + padTop;
+
+        for (let r = 0; r < rows; r++) {
+            const floorLitChance = warmBias * (0.35 + rng() * 0.65);
+            for (let c = 0; c < cols; c++) {
+                if (rng() > floorLitChance) continue;
+                const wx = startX + c * colStep;
+                const wy = startY + r * rowStep;
+                const tonePick = rng();
+                if (tonePick < 0.55) {
+                    g.fillStyle = `rgba(255, 212, 134, ${(0.36 + rng() * 0.44).toFixed(2)})`;
+                } else if (tonePick < 0.82) {
+                    g.fillStyle = `rgba(255, 236, 192, ${(0.28 + rng() * 0.4).toFixed(2)})`;
+                } else {
+                    g.fillStyle = `rgba(176, 208, 255, ${(0.22 + rng() * 0.3).toFixed(2)})`;
+                }
+                g.fillRect(wx, wy, winW, winH);
+            }
+        }
+    }
+
+    function buildCitySkyline(W, H) {
+        cityDirty = false;
+        const rng = mulberry32(20270101);
+        const scale = clamp(W / 1280, 0.68, 1.25);
+
+        cityFarCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cityFarCtx.clearRect(0, 0, W, H);
+        cityFrontCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cityFrontCtx.clearRect(0, 0, W, H);
+
+        /* Subtle distant stars scattered across the dark midnight sky */
+        cityStars = [];
+        const starCount = Math.round(clamp((W * H) / 14000, 48, 120));
+        for (let i = 0; i < starCount; i++) {
+            cityStars.push({
+                x: rng() * W,
+                y: rng() * H * 0.68,
+                r: 0.55 + rng() * 1.15,
+                a: 0.28 + rng() * 0.62,
+                ph: rng() * TAU,
+                sp: 0.8 + rng() * 2.2
+            });
+        }
+
+        cityBeacons = [];
+
+        /* --- FAR HAZY CITY SILHOUETTE (drawn BEHIND distant fireworks) --- */
+        const farBase = H;
+        let fx = -12;
+        while (fx < W + 20) {
+            const bw = (32 + rng() * 68) * scale;
+            const bh = H * (0.14 + rng() * 0.22);
+            const by = farBase - bh;
+
+            cityFarCtx.fillStyle = `rgba(${10 + Math.round(rng() * 8)}, ${16 + Math.round(rng() * 10)}, ${36 + Math.round(rng() * 14)}, 0.72)`;
+            cityFarCtx.fillRect(fx, by, bw + 1, bh);
+
+            // Stepped crown or spire on taller far towers
+            if (rng() < 0.45 && bw > 34 * scale) {
+                const cw = bw * (0.45 + rng() * 0.3);
+                const ch = (12 + rng() * 26) * scale;
+                cityFarCtx.fillRect(fx + (bw - cw) * 0.5, by - ch, cw, ch);
+            }
+
+            // Tiny dim distant windows
+            drawBuildingWindows(cityFarCtx, fx, by, bw, bh, rng, 0.14, scale * 0.78);
+            fx += bw - rng() * 10 * scale;
+        }
+
+        /* Warm atmospheric city light-pollution haze along the horizon */
+        const haze = cityFarCtx.createLinearGradient(0, H * 0.56, 0, H);
+        haze.addColorStop(0, "rgba(255, 168, 96, 0)");
+        haze.addColorStop(0.55, "rgba(182, 118, 94, 0.11)");
+        haze.addColorStop(1, "rgba(255, 178, 108, 0.2)");
+        cityFarCtx.fillStyle = haze;
+        cityFarCtx.fillRect(0, H * 0.56, W, H * 0.44);
+
+        /* --- MID & FOREGROUND REALISTIC SKYLINE (IN FRONT of distant bursts) --- */
+        const drawLayer = (g, countHeightMin, countHeightMax, colorTop, colorBot, winChance, allowSpire) => {
+            let x = -18;
+            while (x < W + 24) {
+                // Leave a slightly lower valley in the center so the hero rockets
+                // have an open rooftop launch view over the celebrating city.
+                const centerFactor = Math.abs((x + 28 - W * 0.5) / (W * 0.5));
+                const edgeBoost = 0.68 + 0.48 * Math.pow(clamp(centerFactor, 0, 1), 1.35);
+
+                const bw = (38 + rng() * 76) * scale;
+                const bh = H * (countHeightMin + rng() * (countHeightMax - countHeightMin)) * edgeBoost;
+                const by = H - bh;
+
+                const grad = g.createLinearGradient(0, by, 0, H);
+                grad.addColorStop(0, colorTop);
+                grad.addColorStop(1, colorBot);
+                g.fillStyle = grad;
+                g.fillRect(x, by, bw + 1, bh);
+
+                // Subtle rim highlight along top & lit edge from distant bursts
+                g.fillStyle = "rgba(165, 185, 240, 0.08)";
+                g.fillRect(x, by, bw + 1, 1.4);
+
+                // Architectural crown / setback / rooftop details
+                const roofRoll = rng();
+                if (roofRoll < 0.32 && bw > 44 * scale) {
+                    // Stepped Art Deco setback
+                    const sw = bw * (0.58 + rng() * 0.22);
+                    const sh = (14 + rng() * 24) * scale;
+                    const sx = x + (bw - sw) * 0.5;
+                    g.fillStyle = colorTop;
+                    g.fillRect(sx, by - sh, sw, sh + 1);
+                    drawBuildingWindows(g, sx, by - sh, sw, sh, rng, winChance * 0.85, scale);
+
+                    if (allowSpire && rng() < 0.58) {
+                        const spireH = (18 + rng() * 32) * scale;
+                        const spX = sx + sw * 0.5;
+                        g.fillStyle = "rgba(22, 30, 56, 0.9)";
+                        g.fillRect(spX - 1, by - sh - spireH, 2, spireH);
+                        cityBeacons.push({
+                            x: spX,
+                            y: by - sh - spireH,
+                            ph: rng() * TAU
+                        });
+                    }
+                } else if (roofRoll < 0.55) {
+                    // Rooftop water tank / AC penthouse box
+                    const pw = Math.max(10, bw * 0.24);
+                    const ph = (6 + rng() * 11) * scale;
+                    g.fillStyle = colorTop;
+                    g.fillRect(x + bw * (0.2 + rng() * 0.45), by - ph, pw, ph + 1);
+                }
+
+                drawBuildingWindows(g, x, by, bw, bh, rng, winChance, scale);
+                x += bw - rng() * 6 * scale;
+            }
+        };
+
+        // Midground dark indigo towers
+        drawLayer(cityFrontCtx, 0.13, 0.28, "#0a1026", "#050918", 0.24, true);
+
+        // Foreground deep obsidian rooftops with warm glowing apartment clusters
+        drawLayer(cityFrontCtx, 0.08, 0.18, "#060a19", "#02040a", 0.30, false);
+
+        // Subtle warm streetlamp bounce right along the bottom edge
+        const streetGlow = cityFrontCtx.createLinearGradient(0, H - 38 * scale, 0, H);
+        streetGlow.addColorStop(0, "rgba(255, 168, 86, 0)");
+        streetGlow.addColorStop(1, "rgba(255, 162, 78, 0.14)");
+        cityFrontCtx.fillStyle = streetGlow;
+        cityFrontCtx.fillRect(0, H - 38 * scale, W, 38 * scale);
+    }
+
+    function drawCityStars(now) {
+        if (!cityStars.length) return;
+        ctx.save();
+        for (let i = 0; i < cityStars.length; i++) {
+            const st = cityStars[i];
+            const tw = 0.65 + 0.35 * Math.sin(now * st.sp + st.ph);
+            ctx.globalAlpha = st.a * tw;
+            ctx.fillStyle = "#eef2ff";
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, st.r, 0, TAU);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function drawCityBeacons(now) {
+        if (!cityBeacons.length) return;
+        ctx.save();
+        for (let i = 0; i < cityBeacons.length; i++) {
+            const b = cityBeacons[i];
+            const pulse = Math.pow(0.5 + 0.5 * Math.sin(now * 2.1 + b.ph), 4);
+            if (pulse < 0.08) continue;
+            ctx.globalAlpha = 0.85 * pulse;
+            ctx.fillStyle = "#ff3b4e";
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 1.8, 0, TAU);
+            ctx.fill();
+            drawGlow(ctx, "#ff3b4e", b.x, b.y, 9 * pulse, 0.42 * pulse);
+        }
+        ctx.restore();
     }
 
     /* -------------------------------------
@@ -539,6 +792,7 @@
         completed = false;
         explosionCount = 0;
         emptySince = null;
+        showCleared = false;
         lastTs = null;
     }
 
@@ -584,6 +838,127 @@
         fxCtx.setTransform(1, 0, 0, 1, 0, 0);
         fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
         fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    /* -------------------------------------
+       DISTANT AMBIENT FIREWORKS
+       Small, muted bursts far away in the sky — as if other people
+       are celebrating in the distance. Drawn behind the main show.
+    ------------------------------------- */
+
+    function resetAmbient() {
+        ambientBursts = [];
+        ambientSpawnAt = 0.3;
+        ambientStartTs = null;
+        ambientElapsed = 0;
+    }
+
+    function spawnAmbientBurst() {
+        if (w < 2 || h < 2) return;
+
+        const scale = clamp(Math.min(w, h) / 800, 0.55, 1.1);
+        const palette = pick(AMBIENT_PALETTE);
+        const x = w * rand(0.05, 0.95);
+        const y = h * rand(0.06, 0.46);
+        const count = 14 + ((Math.random() * 6) | 0);
+        const sparks = [];
+
+        for (let i = 0; i < count; i++) {
+            sparks.push({
+                angle: (i / count) * TAU + rand(-0.28, 0.28),
+                spread: rand(0.55, 1),
+                speed: rand(0.72, 1),
+                size: rand(1.1, 2),
+                tw: rand(7, 13),
+                ph: rand(0, TAU),
+                color: Math.random() < 0.3 ? palette[1] : palette[0]
+            });
+        }
+
+        ambientBursts.push({
+            x: x,
+            y: y,
+            startX: x + rand(-12, 12) * scale,
+            startY: y + h * rand(0.05, 0.1),
+            radius: rand(26, 56) * scale,
+            riseDur: rand(0.24, 0.42),
+            life: rand(1.05, 1.75),
+            age: 0,
+            color: palette[0],
+            color2: palette[1],
+            sparks: sparks
+        });
+    }
+
+    function updateAmbient(dt, now) {
+        if (w < 2 || h < 2) return;
+
+        if (now >= ambientSpawnAt) {
+            spawnAmbientBurst();
+            if (Math.random() < 0.18) spawnAmbientBurst();
+            ambientSpawnAt = now + rand(0.6, 1.7);
+        }
+
+        for (let i = ambientBursts.length - 1; i >= 0; i--) {
+            const b = ambientBursts[i];
+            b.age += dt;
+            if (b.age >= b.riseDur + b.life) ambientBursts.splice(i, 1);
+        }
+    }
+
+    function drawAmbient() {
+        if (!ambientBursts.length) return;
+
+        const easeOut = p => 1 - Math.pow(1 - p, 3);
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (let i = 0; i < ambientBursts.length; i++) {
+            const b = ambientBursts[i];
+
+            if (b.age < b.riseDur) {
+                /* Faint ascending streak, like a shell launched far away */
+                const p = clamp(b.age / b.riseDur, 0, 1);
+                const cy = b.startY + (b.y - b.startY) * easeOut(p);
+                const cx = b.startX + (b.x - b.startX) * p;
+                const tail = (b.startY - cy) * 0.6;
+
+                ctx.globalAlpha = 0.2 + p * 0.22;
+                ctx.strokeStyle = b.color2;
+                ctx.lineWidth = Math.max(1, 1.4 * (w / 1200));
+                ctx.beginPath();
+                ctx.moveTo(cx, cy + tail);
+                ctx.lineTo(cx, cy);
+                ctx.stroke();
+
+                drawGlow(ctx, b.color2, cx, cy, 4 + p * 3, 0.5);
+                continue;
+            }
+
+            const t = clamp((b.age - b.riseDur) / b.life, 0, 1);
+            const fade = Math.pow(1 - t, 1.6);
+            const flash = Math.max(0, 1 - t * 7);
+
+            drawGlow(
+                ctx, b.color, b.x, b.y,
+                b.radius * (0.5 + 0.7 * easeOut(t)), 0.4 * flash
+            );
+
+            for (let k = 0; k < b.sparks.length; k++) {
+                const sp = b.sparks[k];
+                const dist = b.radius * easeOut(t) * sp.spread * sp.speed;
+                const px = b.x + Math.cos(sp.angle) * dist;
+                const py = b.y + Math.sin(sp.angle) * dist + 10 * t * t;
+                const twinkle = 0.6 + 0.4 * Math.sin(t * sp.tw + sp.ph);
+                const alpha = fade * twinkle * 0.62;
+                const size = sp.size * (1 - t * 0.45);
+
+                drawGlow(ctx, sp.color, px, py, size * 3, alpha);
+            }
+        }
+
+        ctx.restore();
     }
 
     /* -------------------------------------
@@ -1133,23 +1508,113 @@
     }
 
     /* -------------------------------------
-       LAUNCH & FLIGHT
+       LAUNCH & REAL 2D PHYSICS TRAJECTORY
+       Models solid-propellant rocket motor thrust tapering off during
+       boost, followed by ballistic coast under gravity, quadratic air
+       drag and subtle crosswind. Initial speed is solved iteratively
+       so each rocket leaves straight along its real pad tilt and arcs
+       gracefully up to its burst apex inside the sky window.
     ------------------------------------- */
 
+    function stepRocketPhysics(st, dt, phys) {
+        const speed = Math.hypot(st.vx, st.vy) || 0.0001;
+        let ax = phys.windX;
+        let ay = phys.gravity;
+
+        // Quadratic aerodynamic drag: -k * |v| * v
+        ax -= phys.drag * speed * st.vx;
+        ay -= phys.drag * speed * st.vy;
+
+        // Powered motor boost phase tapering smoothly as propellant burns out
+        if (st.t < phys.thrustDur) {
+            const frac = 1 - st.t / phys.thrustDur;
+            const thrustMag = phys.thrust * (0.42 + 0.58 * frac);
+            const dirX = st.vx / speed;
+            const dirY = st.vy / speed;
+            // Tiny realistic aerodynamic wobble during early acceleration
+            const wobble = Math.sin(st.t * 21 + st.seed) * phys.wobble * frac;
+            ax += dirX * thrustMag - dirY * wobble;
+            ay += dirY * thrustMag + dirX * wobble;
+        }
+
+        st.vx += ax * dt;
+        st.vy += ay * dt;
+        st.x += st.vx * dt;
+        st.y += st.vy * dt;
+        st.t += dt;
+    }
+
+    function solveLaunchVelocity(pad, target, phys) {
+        const dirX = Math.sin(pad.angle);
+        const dirY = -Math.cos(pad.angle);
+        const desiredDist = Math.hypot(target.x - pad.x, target.y - pad.y) || 260;
+
+        // Estimate launch impulse so the rocket coasts right up near target.y
+        const neededH = Math.max(80, pad.y - target.y);
+        let launchSpeed = Math.sqrt(2 * phys.gravity * neededH) * 0.54;
+
+        // Refine using 5 fast physics rollouts (takes <0.1ms total)
+        for (let iter = 0; iter < 5; iter++) {
+            const sim = {
+                x: pad.x, y: pad.y,
+                vx: dirX * launchSpeed,
+                vy: dirY * launchSpeed,
+                t: 0, seed: 0
+            };
+            let minY = sim.y;
+            let guard = 0;
+            while (sim.t < 1.35 && sim.vy < 4 && guard < 220) {
+                stepRocketPhysics(sim, 0.008, { ...phys, wobble: 0 });
+                if (sim.y < minY) minY = sim.y;
+                guard++;
+            }
+            const err = (target.y - minY) / Math.max(120, desiredDist);
+            launchSpeed = clamp(launchSpeed * (1 - err * 0.38), 110, 920);
+        }
+
+        return {
+            vx: dirX * launchSpeed,
+            vy: dirY * launchSpeed
+        };
+    }
+
+    function emitRocketReady(index) {
+        if (!view) view = readGeometry();
+        const pad = padNose(index, view);
+        const s = view.scale;
+
+        /* Compute button position straight in #fireworks-screen CSS space
+           (canvas fills #fireworks-screen 100%, so pad.x / pad.y match directly
+           even during the 3D scene entrance transition!). */
+        const btnX = pad.x;
+        const btnY = pad.y + ROCKET_LEN * s * 0.44;
+
+        window.dispatchEvent(new CustomEvent("newyear:rocketready", {
+            detail: {
+                index,
+                total: ROCKET_DEFS.length,
+                x: btnX,
+                y: btnY
+            }
+        }));
+    }
+
     function launchActive() {
-        const def = ROCKET_DEFS[activeIndex];
         const rocket = rockets[activeIndex];
         const s = view.scale;
         const pad = padNose(activeIndex, view);
         const target = getTarget(activeIndex, view);
 
-        const dx = target.x - pad.x;
-        const dy = target.y - pad.y;
-        const span = Math.hypot(dx, dy) || 1;
-        const path = def.path;
-        /* Nose direction = straight out of the pad in the launch pose */
-        const dirX = Math.sin(pad.angle);
-        const dirY = -Math.cos(pad.angle);
+        const g = Math.max(420, view.H * 0.72);
+        const phys = {
+            gravity: g,
+            thrust: g * 2.55,
+            thrustDur: 0.42,
+            drag: 0.00058,
+            windX: (activeIndex === 0 ? -24 : activeIndex === 2 ? 24 : 8) * s,
+            wobble: 30 * s
+        };
+        const initV = solveLaunchVelocity(pad, target, phys);
 
         rocket.state = "flight";
         rocket.burnT = 1;
@@ -1158,10 +1623,11 @@
         rocket.tx = target.x;
         rocket.ty = target.y;
         rocket.R = target.R;
-        rocket.c1x = pad.x + dirX * span * path.lift;
-        rocket.c1y = pad.y + dirY * span * path.lift;
-        rocket.c2x = target.x - dx * path.sweep;
-        rocket.c2y = target.y + span * path.arrive;
+        rocket.vx = initV.vx;
+        rocket.vy = initV.vy;
+        rocket.t = 0;
+        rocket.seed = activeIndex * 1.9 + 0.4;
+        rocket.phys = phys;
         rocket.angle = pad.angle;
         rocket.x = pad.x;
         rocket.y = pad.y;
@@ -1230,30 +1696,31 @@
         const rocket = rockets[activeIndex];
         const s = view.scale;
         const L = ROCKET_LEN * s;
-        const p = clamp((elapsed - phaseStart) / TIMING.FLIGHT, 0, 1);
+        const phys = rocket.phys;
 
-        const pos = flightPoint(rocket, p);
-        const ahead = flightPoint(rocket, Math.min(1, p + 0.02));
-
-        /* The body points along the tangent of the flight path */
-        let dx = ahead.x - pos.x;
-        let dy = ahead.y - pos.y;
-        if (Math.abs(dx) + Math.abs(dy) < 0.0001) {
-            dx = rocket.tx - rocket.x;
-            dy = rocket.ty - rocket.y;
+        // Fixed physics sub-stepping (deterministic arcs on 60/120/144Hz)
+        let remaining = Math.min(dt, 0.05);
+        while (remaining > 0) {
+            const step = Math.min(remaining, 0.008);
+            stepRocketPhysics(rocket, step, phys);
+            remaining -= step;
         }
 
-        let targetAngle = Math.atan2(dy, dx) + Math.PI / 2;
+        // Align rocket nose strictly to the real velocity vector
+        let targetAngle = Math.atan2(rocket.vy, rocket.vx) + Math.PI / 2;
         while (targetAngle - rocket.angle > Math.PI) targetAngle -= TAU;
         while (targetAngle - rocket.angle < -Math.PI) targetAngle += TAU;
-        /* Frame-rate independent smoothing: same feel at 12 or 144 fps */
-        rocket.angle +=
-            (targetAngle - rocket.angle) * (1 - Math.exp(-dt * 20));
+        rocket.angle += (targetAngle - rocket.angle) * (1 - Math.exp(-dt * 24));
 
-        rocket.x = pos.x;
-        rocket.y = pos.y;
+        // Burst cleanly as soon as it reaches target height, slows near apex, or safety cap
+        const hitCeiling = rocket.y <= rocket.ty;
+        const hitApex = rocket.t > phys.thrustDur * 0.85 && rocket.vy >= -48;
+        const timedOut = rocket.t >= 0.96;
 
-        if (p >= 1) {
+        if (hitCeiling || hitApex || timedOut) {
+            // Keep burst neatly inside the visible free sky window
+            rocket.x = clamp(rocket.x, rocket.R * 0.85, w - rocket.R * 0.85);
+            rocket.y = clamp(rocket.y, view.skyTop + rocket.R * 0.65, view.skyBottom - rocket.R * 0.25);
             explodeActive();
             return;
         }
@@ -1265,13 +1732,13 @@
         const tailX = rocket.x - sinA * L;
         const tailY = rocket.y + cosA * L;
 
-        const dist = Math.hypot(rocket.tx - rocket.sx, rocket.ty - rocket.sy);
-        const speed = dist / TIMING.FLIGHT;
+        const speed = Math.hypot(rocket.vx, rocket.vy);
         const kick = Math.max(70, speed * 0.34);
+        const motorOn = rocket.t < phys.thrustDur + 0.08;
 
         /* Trail embers: hot specks shed along the exhaust path */
         rocket.trailAcc += dt;
-        const trailStep = 0.014;
+        const trailStep = motorOn ? 0.013 : 0.032;
 
         while (rocket.trailAcc >= trailStep) {
             rocket.trailAcc -= trailStep;
@@ -1292,32 +1759,35 @@
             });
         }
 
-        /* Exhaust sparks spat straight back out of the motor */
-        rocket.exhaustAcc += dt;
+        /* Exhaust sparks spat straight back out of the motor while burning */
+        if (motorOn) {
+            rocket.exhaustAcc += dt;
 
-        while (rocket.exhaustAcc >= 0.02) {
-            rocket.exhaustAcc -= 0.02;
+            while (rocket.exhaustAcc >= 0.018) {
+                rocket.exhaustAcc -= 0.018;
 
-            const sp = rand(170, 360) * s;
-            const side = rand(-0.32, 0.32);
+                const sp = rand(180, 380) * s;
+                const side = rand(-0.3, 0.3);
 
-            addSpark({
-                x: tailX + dirX * rand(0, 10) * s,
-                y: tailY + dirY * rand(0, 10) * s,
-                vx: (dirX + side) * sp + rand(-20, 20),
-                vy: (dirY + side * 0.5) * sp + rand(-20, 20),
-                life: rand(0.18, 0.42),
-                size: rand(4.0, 7.0) * s,
-                color: pick(["#fff6dc", "#ffd27a", "#ffa14c", "#ff7a3a"]),
-                cool: "#c8502a",
-                drag: 2.6,
-                gravity: 80,
-                twinkle: Math.random() < 0.3 ? 0.6 : 0,
-                twSpeed: [34, 54]
-            });
+                addSpark({
+                    x: tailX + dirX * rand(0, 10) * s,
+                    y: tailY + dirY * rand(0, 10) * s,
+                    vx: (dirX + side) * sp + rand(-20, 20),
+                    vy: (dirY + side * 0.5) * sp + rand(-20, 20),
+                    life: rand(0.18, 0.42),
+                    size: rand(4.0, 7.0) * s,
+                    color: pick(["#fff6dc", "#ffd27a", "#ffa14c", "#ff7a3a"]),
+                    cool: "#c8502a",
+                    drag: 2.6,
+                    gravity: 80,
+                    twinkle: Math.random() < 0.3 ? 0.6 : 0,
+                    twSpeed: [34, 54]
+                });
+            }
         }
 
         /* The smoke column left hanging in the rocket's wake */
+        const p = clamp(rocket.t / 0.96, 0, 1);
         rocket.smokeAcc += dt;
 
         while (rocket.smokeAcc >= 0.036) {
@@ -1341,10 +1811,8 @@
 
     function explodeActive() {
         const rocket = rockets[activeIndex];
-        const end = flightPoint(rocket, 1);
 
-        rocket.x = end.x;
-        rocket.y = end.y;
+        /* Explode right at the rocket's actual physics position! */
         rocket.state = "exploded";
 
         explosionCount++;
@@ -1362,6 +1830,8 @@
     ------------------------------------- */
 
     function update(dt) {
+        if (showCleared) return;
+
         if (phase === "fuse") {
             const rocket = rockets[activeIndex];
             const t = elapsed - phaseStart;
@@ -1408,21 +1878,16 @@
             if (elapsed - phaseStart >= TIMING.GAP) {
                 if (activeIndex < ROCKET_DEFS.length - 1) {
                     activeIndex++;
-
-                    const next = rockets[activeIndex];
-                    next.state = "fuse";
-                    next.burnT = 0;
-                    next.fuseAcc = 0;
-                    next.fuseSmokeAcc = 0;
-
-                    phase = "fuse";
+                    phase = "awaiting";
                     phaseStart = elapsed;
-                    sound("rocketFuse", TIMING.FUSE, activeIndex);
+                    emitRocketReady(activeIndex);
                 } else {
                     phase = "finished";
                     phaseStart = elapsed;
                 }
             }
+        } else if (phase === "awaiting") {
+            /* Waiting for visitor to tap the floating pill on the next rocket */
         } else if (phase === "finished") {
             const since = elapsed - phaseStart;
 
@@ -1439,20 +1904,21 @@
 
             if (since >= TIMING.END_GRACE) {
                 /* Long grace is over: wipe any stragglers and leave a
-                   clean, empty night sky behind the unlocked button. */
+                   clean, empty night sky behind the unlocked button
+                   (only the quiet distant ambient bursts remain). */
                 sparks = [];
                 smokes = [];
                 flashes = [];
                 clearLayers();
-                running = false;
+                showCleared = true;
             } else if (
                 since >= TIMING.END_HOLD &&
                 emptySince !== null &&
                 elapsed - emptySince >= 0.9
             ) {
                 /* Every particle has faded and the light layer has had
-                   time to darken: the last frame is a clean sky. */
-                running = false;
+                   time to darken: the main show frame is a clean sky. */
+                showCleared = true;
             }
         }
 
@@ -1824,11 +2290,10 @@
         band(L * 0.455, 3.0 * s);
         band(L * 0.895, 4.2 * s);
 
-        /* ---- emblem sparkle, glowing softly ---- */
+        /* ---- emblem sparkle, softly lit with zero blur lag ---- */
         ctx.save();
+        drawGlow(ctx, def.emblem, 0, L * 0.635, 11 * s, 0.52);
         ctx.fillStyle = def.emblem;
-        ctx.shadowColor = def.emblem;
-        ctx.shadowBlur = 6 * s;
         drawSparkle(0, L * 0.635, 5.2 * s);
         ctx.restore();
 
@@ -1855,10 +2320,14 @@
         ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = "rgba(0,0,0,0.6)";
+        /* Crisp dark nozzle throat + realistic warm rim bounce when lit */
+        ctx.fillStyle = burnT >= 1 ? "#ffcf7c" : "rgba(0,0,0,0.68)";
         ctx.beginPath();
-        ctx.ellipse(0, nzTop + nzH, R * 0.6, 1.5 * s, 0, 0, TAU);
+        ctx.ellipse(0, nzTop + nzH, R * 0.56, 1.5 * s, 0, 0, TAU);
         ctx.fill();
+        if (burnT >= 1) {
+            drawGlow(ctx, "#ffae42", 0, nzTop + nzH + 1.5 * s, 14 * s, 0.72);
+        }
 
         /* ---- twine tying the stick to the tube ---- */
         ctx.fillStyle = "#f0cf85";
@@ -1893,9 +2362,19 @@
         ctx.lineWidth = 0.8 * s;
         ctx.stroke();
 
+        /* Crisp metallic specular glint down the nose cone */
+        ctx.fillStyle = "rgba(255,255,255,0.28)";
+        ctx.beginPath();
+        ctx.moveTo(-R * 0.08, 3 * s);
+        ctx.quadraticCurveTo(-R * 0.42, L * 0.1, -R * 0.56, bodyTop + 1 * s);
+        ctx.lineTo(-R * 0.34, bodyTop + 1.4 * s);
+        ctx.quadraticCurveTo(-R * 0.22, L * 0.1, -R * 0.02, 3 * s);
+        ctx.closePath();
+        ctx.fill();
+
         /* thin gold collar where the cone meets the tube */
-        ctx.fillStyle = "rgba(255,226,164,0.85)";
-        ctx.fillRect(-nw, bodyTop + 1.2 * s, nw * 2, 1.6 * s);
+        ctx.fillStyle = "rgba(255,226,164,0.88)";
+        ctx.fillRect(-nw, bodyTop + 1.2 * s, nw * 2, 1.7 * s);
 
         /* ---- fuse ---- */
         drawFuse(def, s, burnT || 0);
@@ -1994,6 +2473,23 @@
         drawBundle(view);
     }
 
+    /* Idle frame: dark city skyline + distant bursts behind rooftops + rockets */
+    function renderIdle() {
+        if (!view) return;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+        ctx.clearRect(0, 0, w, h);
+
+        drawCityStars(ambientElapsed);
+        ctx.drawImage(cityFarCanvas, 0, 0, w, h);
+        drawAmbient();
+        ctx.drawImage(cityFrontCanvas, 0, 0, w, h);
+        drawCityBeacons(ambientElapsed);
+        drawBundle(view);
+    }
+
     /* Advance the light layer: fade old light, add new light */
     function drawLight(dt) {
         fxCtx.save();
@@ -2024,9 +2520,19 @@
         ctx.globalAlpha = 1;
         ctx.clearRect(0, 0, w, h);
 
-        drawSmokes();
-        drawBundle(view);
-        drawFlightRocket();
+        /* Midnight sky stars → far hazy towers → distant celebrations →
+           foreground skyline with glowing windows → tower beacons */
+        drawCityStars(ambientElapsed);
+        ctx.drawImage(cityFarCanvas, 0, 0, w, h);
+        drawAmbient();
+        ctx.drawImage(cityFrontCanvas, 0, 0, w, h);
+        drawCityBeacons(ambientElapsed);
+
+        if (!showCleared) {
+            drawSmokes();
+            drawBundle(view);
+            drawFlightRocket();
+        }
 
         /* Composite the accumulated light additively over the art */
         ctx.save();
@@ -2059,18 +2565,43 @@
         rafId = null;
         if (!running) return;
 
-        if (startTs === null) startTs = timestamp;
-
-        /* Show clocks follow wall time so the pacing is exact even
-           when a slow frame draws late. */
-        elapsed = Math.max(0, (timestamp - startTs) / 1000);
-
         const prev = lastTs === null ? timestamp : lastTs;
         lastTs = timestamp;
 
         let dt = (timestamp - prev) / 1000;
         if (!(dt > 0)) dt = 0.016;
         if (dt > 0.2) dt = 0.2;
+
+        /* Idle preview: only the distant ambient fireworks animate */
+        if (armed && !active) {
+            if (ambientStartTs === null) ambientStartTs = timestamp;
+            ambientElapsed = Math.max(0, (timestamp - ambientStartTs) / 1000);
+
+            if (!ensureCanvasSize()) {
+                running = false;
+                return;
+            }
+
+            view = readGeometry();
+            updateAmbient(dt, ambientElapsed);
+            renderIdle();
+
+            if (running) rafId = window.requestAnimationFrame(loop);
+            return;
+        }
+
+        if (!active) {
+            running = false;
+            return;
+        }
+
+        /* Show clocks follow wall time so the pacing is exact even
+           when a slow frame draws late. */
+        if (startTs === null) startTs = timestamp;
+        if (ambientStartTs === null) ambientStartTs = timestamp;
+
+        elapsed = Math.max(0, (timestamp - startTs) / 1000);
+        ambientElapsed = Math.max(0, (timestamp - ambientStartTs) / 1000);
 
         if (!ensureCanvasSize()) {
             running = false;
@@ -2080,6 +2611,7 @@
         view = readGeometry();
 
         update(dt);
+        updateAmbient(dt, ambientElapsed);
         render(dt);
 
         if (running) {
@@ -2127,36 +2659,61 @@
         });
     }
 
-    function start() {
-        stop();
+    /* Light whichever single rocket is currently waiting on the pad. */
+    function lightNext() {
+        if (REDUCED_MOTION) {
+            if (phase === "burst" || phase === "fuse" || phase === "finished") return false;
+            const i = activeIndex;
+            active = true;
+            armed = false;
+            phase = "burst";
+            explosionCount = i + 1;
+            showMessage(MESSAGES[i]);
+            sound("fireworksPing", i);
+            later(180, () => messageEl?.classList.add("drifting"));
+            later(950, () => {
+                hideMessage();
+                if (i < ROCKET_DEFS.length - 1) {
+                    activeIndex = i + 1;
+                    phase = "awaiting";
+                    emitRocketReady(activeIndex);
+                } else {
+                    phase = "finished";
+                    complete();
+                }
+            });
+            return true;
+        }
+
+        if (phase !== "idle" && phase !== "awaiting") return false;
+        if (activeIndex < 0 || activeIndex >= ROCKET_DEFS.length) return false;
 
         armed = false;
         active = true;
-
-        resetMessage();
-        resetState();
-
-        if (REDUCED_MOTION) {
-            startReduced();
-            return;
-        }
-
-        if (!ensureCanvasSize()) {
-            startReduced();
-            return;
-        }
-
+        if (!ensureCanvasSize()) return false;
         view = readGeometry();
 
-        phase = "fuse";
-        phaseStart = 0;
-        rockets[0].state = "fuse";
-        sound("rocketFuse", TIMING.FUSE, 0);
+        const rocket = rockets[activeIndex];
+        rocket.state = "fuse";
+        rocket.burnT = 0;
+        rocket.fuseAcc = 0;
+        rocket.fuseSmokeAcc = 0;
 
-        startTs = null;
-        lastTs = null;
-        running = true;
-        rafId = window.requestAnimationFrame(loop);
+        phase = "fuse";
+        phaseStart = startTs === null ? 0 : elapsed;
+        sound("rocketFuse", TIMING.FUSE, activeIndex);
+
+        if (!running) {
+            startTs = null;
+            lastTs = null;
+            running = true;
+            rafId = window.requestAnimationFrame(loop);
+        }
+        return true;
+    }
+
+    function start() {
+        return lightNext();
     }
 
     function stop() {
@@ -2177,27 +2734,52 @@
 
         resetMessage();
         resetState();
+        resetAmbient();
         clearLayers();
     }
 
-    /* Scene 2 opens on the static bundle, waiting for the lighter */
+    /* Scene 2 opens on the static bundle with distant ambient bursts,
+       waiting for the visitor's first tap */
     function arm() {
         stop();
 
         resetState();
+        resetAmbient();
         armed = true;
-        phase = "idle";
+        active = false;
+        phase = "awaiting";
+        activeIndex = 0;
 
         if (!ensureCanvasSize()) return;
 
         view = readGeometry();
-        renderStatic();
+
+        if (REDUCED_MOTION) {
+            renderStatic();
+            emitRocketReady(0);
+            return;
+        }
+
+        /* Keep a light loop alive so the distant city fireworks twinkle
+           behind the waiting rocket bundle until the scene is left. */
+        lastTs = null;
+        startTs = null;
+        running = true;
+        rafId = window.requestAnimationFrame(loop);
+        emitRocketReady(0);
     }
 
     /* Keep the preview / finished frame crisp after a resize or
        orientation change while the loop is not running. */
     window.addEventListener("resize", () => {
         if (!armed && !active) return;
+        cityDirty = true;
+        if (phase === "awaiting") {
+            if (ensureCanvasSize()) {
+                view = readGeometry();
+                emitRocketReady(activeIndex);
+            }
+        }
         if (running) return;
         if (!ensureCanvasSize()) return;
 
@@ -2206,17 +2788,22 @@
         clearLayers();
         ctx.globalCompositeOperation = "source-over";
         ctx.globalAlpha = 1;
+        drawCityStars(ambientElapsed);
+        ctx.drawImage(cityFarCanvas, 0, 0, w, h);
+        ctx.drawImage(cityFrontCanvas, 0, 0, w, h);
         drawBundle(view);
     });
 
     window.Fireworks3D = Object.freeze({
         arm: arm,
         start: start,
+        lightNext: lightNext,
         stop: stop,
         getActive() { return active; },
         isArmed() { return armed; },
         isCompleted() { return completed; },
         getExplosionCount() { return explosionCount; },
+        getAmbientCount() { return ambientBursts.length; },
         getPhase() { return phase; }
     });
 

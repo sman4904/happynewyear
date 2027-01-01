@@ -88,6 +88,7 @@
     let rafId = null;
     let reducedTimer = null;
     let lastTs = null;
+    let startTs = null;
     let elapsed = 0;
     let impactEl = null;
     let cachedGeometry = null;
@@ -437,11 +438,13 @@
     function frame(timestamp) {
         if (!active) return;
 
+        /* Wall-clock timeline: glide, clink and completion stay in
+           sync with the sound cues even when frames draw late. */
+        if (startTs === null) startTs = timestamp;
         if (lastTs === null) lastTs = timestamp;
 
-        const dt = Math.min((timestamp - lastTs) / 1000, 0.05);
         lastTs = timestamp;
-        elapsed += dt;
+        elapsed = Math.max(0, (timestamp - startTs) / 1000);
 
         render(elapsed);
 
@@ -491,6 +494,7 @@
         glidePlayed = false;
         elapsed = 0;
         lastTs = null;
+        startTs = null;
 
         if (rafId !== null) {
             cancelAnimationFrame(rafId);
@@ -533,6 +537,7 @@
         active = true;
         elapsed = 0;
         lastTs = null;
+        startTs = null;
         cachedGeometry = null;
         cachedPoses = null;
 

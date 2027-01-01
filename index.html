@@ -287,50 +287,27 @@
                 </div>
 
 
-                <!-- Main glowing sky lantern -->
+                <!-- Main glowing 3D sky lantern (rendered in true 3D by js/lantern.js) -->
 
                 <div
                     class="main-lantern"
                     id="main-lantern"
+                    role="button"
+                    tabindex="0"
+                    aria-label="Tap the lantern to light it up"
                 >
 
                     <div class="lantern-glow"></div>
 
-                    <div class="lantern-body">
+                    <canvas
+                        class="lantern-3d-canvas"
+                        id="lantern-3d-canvas"
+                        aria-hidden="true"
+                    ></canvas>
 
-                        <div class="lantern-paper-texture"></div>
-
-                        <div class="lantern-panel-seams"></div>
-
-                        <div class="lantern-hoops">
-                            <span class="lantern-hoop lantern-hoop-upper"></span>
-                            <span class="lantern-hoop lantern-hoop-lower"></span>
-                        </div>
-
-                        <div class="lantern-core-light"></div>
-
-                        <span class="lantern-heart" aria-hidden="true">♥</span>
-
-                    </div>
-
-                    <div class="lantern-base">
-
-                        <div class="lantern-mouth"></div>
-
-                        <div class="lantern-wires" aria-hidden="true">
-                            <span></span>
-                            <span></span>
-                            <span></span>
-                            <span></span>
-                        </div>
-
-                        <div class="lantern-fuel">
-                            <span class="lantern-flame"></span>
-                        </div>
-
-                        <div class="lantern-frame"></div>
-
-                    </div>
+                    <p class="lantern-hint" id="lantern-hint" aria-hidden="true">
+                        Tap the lantern to light it up
+                    </p>
 
                 </div>
 
@@ -355,7 +332,7 @@
                 <div class="note-card">
 
                     <p class="note-message" id="note-message">
-                        cutiee, thank you for making 2026 so unbelievably happy.
+                        babyyyy, thank you for making 2026 so unbelievably happy.
                         every laugh, every late-night talk, and every quiet moment with you
                         turned ordinary days into memories i never want to let go of.
 
@@ -411,7 +388,8 @@ data-scene="2"
 aria-hidden="true"
 >
 
-<!-- Canvas handles rocket trails and explosions -->
+<!-- Canvas draws the dark city skyline, distant celebrations,
+     realistic 3D rockets, physics trails and shell bursts -->
 <canvas
     id="fireworks-canvas"
     aria-hidden="true"
@@ -462,44 +440,20 @@ aria-hidden="true"
         One source of truth, no DOM/Canvas duplicates.
     -->
 
+    <!-- Invisible layout anchor for the bundled rockets on #fireworks-canvas.
+         Made directly clickable/focusable (just like the lantern!) so tapping
+         either the rockets or the glowing text underneath lights them one by one. -->
+
     <div
         class="rocket-stage"
         id="rocket-stage"
-        aria-hidden="true"
-    ></div>
-
-
-    <!-- Button row: "Light the rockets" hands over to "Continue our story"
-         once the show has finished (both share one grid cell, so the
-         layout never moves between states). -->
-
-    <div class="fireworks-actions" id="fireworks-actions">
-
-        <button
-            class="primary-button"
-            id="fireworks-light-button"
-            type="button"
-        >
-
-            <span>Light the rockets</span>
-
-            <span aria-hidden="true">🚀</span>
-
-        </button>
-
-        <button
-            class="primary-button"
-            id="fireworks-next-button"
-            type="button"
-            disabled
-        >
-
-            <span>Continue our story</span>
-
-            <span aria-hidden="true">✨</span>
-
-        </button>
-
+        role="button"
+        tabindex="0"
+        aria-label="Tap the rocket to light it up"
+    >
+        <p class="rocket-hint" id="rocket-hint" aria-hidden="true">
+            Tap the rocket to light it up
+        </p>
     </div>
 
 </div>
@@ -614,7 +568,7 @@ aria-hidden="true"
                     </h2>
 
                     <h3>
-                        is to you, cutiee.
+                        is to you, babyyyy.
                     </h3>
 
                     <p>
@@ -863,34 +817,6 @@ aria-hidden="true"
                 </div>
 
 
-                <!-- Featured memory hanging card -->
-
-                <div
-                    class="featured-memory"
-                    id="featured-memory"
-                >
-
-                    <div class="featured-memory-thread"></div>
-
-                    <div class="featured-memory-heart">
-                        ♥
-                    </div>
-
-                    <div class="featured-memory-card">
-
-                        <div class="featured-memory-image">
-                            <img
-                                src="assets/images/memory-1.jpg"
-                                alt="A special memory"
-                                loading="lazy"
-                            >
-                        </div>
-
-                    </div>
-
-                </div>
-
-
                 <p class="gallery-caption">
                     Here's to making a thousand more memories.
                 </p>
@@ -991,7 +917,7 @@ aria-hidden="true"
 
 
                 <p class="final-closing">
-                    Happy New Year, cutiee.
+                    Happy New Year, babyyyy.
                 </p>
 
             </div>

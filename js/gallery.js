@@ -7,8 +7,7 @@
      → tap it: the box flips in 3D to show the memory photo
      → the revealed card is played into the fan row on the right
      → the next box pops up … after the sixth card the collection
-       glows, the featured memory drops in and
-       "newyear:gallerycomplete" unlocks Continue (main.js).
+       glows and "newyear:gallerycomplete" unlocks Continue (main.js).
 
    Sounds come from SoundFX (js/sound-effects.js) at the exact
    moment each visual beat happens.
@@ -23,7 +22,6 @@
 
     const CONFIG = {
         gallerySelector: "#memory-gallery",
-        featuredSelector: "#featured-memory",
         hintText: "Tap a box to reveal a memory",
 
         // Replace these files with your own photos (keep the paths).
@@ -71,7 +69,6 @@
     };
 
     const gallery = document.querySelector(CONFIG.gallerySelector);
-    const featuredMemory = document.querySelector(CONFIG.featuredSelector);
 
     function sound(name, ...args) {
         const fx = window.SoundFX;
@@ -292,35 +289,6 @@
     }
 
     /* -------------------------------------
-       FEATURED MEMORY
-    ------------------------------------- */
-
-    function setupFeaturedMemory() {
-        if (!featuredMemory) return;
-
-        featuredMemory.setAttribute("aria-label", "Featured memory");
-
-        const image = featuredMemory.querySelector("img");
-        const frame = featuredMemory.querySelector(".featured-memory-image");
-
-        if (image) {
-            image.addEventListener("load", () => {
-                if (frame) frame.classList.remove("image-unavailable");
-            });
-
-            image.addEventListener("error", () => {
-                if (frame) frame.classList.add("image-unavailable");
-                image.alt = "Featured memory photo not available";
-            });
-
-            /* If the image already failed before this listener attached */
-            if (image.complete && image.naturalWidth === 0) {
-                if (frame) frame.classList.add("image-unavailable");
-            }
-        }
-    }
-
-    /* -------------------------------------
        CARD FLOW
     ------------------------------------- */
 
@@ -450,7 +418,6 @@
         state.completed = true;
 
         collectionEl.classList.add("is-complete");
-        featuredMemory?.classList.add("memory-visible");
 
         sound("galleryComplete");
 
@@ -695,8 +662,6 @@
                 .forEach(card => card.remove());
             collectionEl.classList.remove("has-cards", "is-complete");
         }
-
-        featuredMemory?.classList.remove("memory-visible");
     }
 
     function play() {
@@ -733,7 +698,6 @@
         initialized = true;
 
         buildGallery();
-        setupFeaturedMemory();
 
         console.log("[Gallery] Memory gallery initialized.");
     }

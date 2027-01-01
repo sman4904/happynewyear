@@ -745,6 +745,14 @@ p {
 
 #fireworks-screen {
     text-align: center;
+
+    /* Dedicated dark midnight city sky — applies ONLY to the rocket scene.
+       Smoothly transitions in from the lantern scene and back out after. */
+    background:
+        radial-gradient(ellipse 85% 42% at 50% 98%, rgba(255, 166, 92, 0.16) 0%, rgba(164, 94, 58, 0.08) 38%, transparent 72%),
+        radial-gradient(ellipse 64% 48% at 22% 18%, rgba(44, 72, 148, 0.18) 0%, transparent 62%),
+        radial-gradient(ellipse 58% 46% at 84% 14%, rgba(62, 42, 118, 0.16) 0%, transparent 60%),
+        linear-gradient(180deg, #02040e 0%, #050a1e 38%, #0b1430 72%, #131b38 100%);
 }
 
 #fireworks-canvas {
@@ -817,7 +825,7 @@ p {
         visibility 0.55s ease;
 }
 
-/* Added by main.js the instant "Light the rockets" is pressed */
+/* Added by main.js the instant the scene is tapped / lit */
 
 .fireworks-intro.is-hidden {
 
@@ -829,59 +837,92 @@ p {
     pointer-events: none;
 }
 
-/* Invisible layout anchor used by fireworks.js to find the launch pad
-   (bottom of this box) and the free sky between it and the text band. */
+/* Rocket launch stage anchor: matches the lantern's exact tap UX.
+   Clicking anywhere on the rocket bundle OR the glowing text below
+   lights the active rocket one by one. */
 
 .rocket-stage {
 
     position: relative;
     flex: 0 0 auto;
 
-    /* Pushes the pad to the bottom of the column, just above the buttons */
+    /* Pushes the pad to the bottom of the column above the rooftops */
     margin-top: auto;
+    margin-bottom: clamp(44px, 7.5vh, 72px);
 
     width: min(360px, 82vw);
     height: clamp(190px, 30vh, 250px);
 
+    outline: none;
     pointer-events: none;
 }
 
-/* Button row: "Light the rockets" and "Continue our story" share one
-   grid cell, so swapping them never shifts the layout. */
-
-.fireworks-actions {
-
-    position: relative;
-    flex: 0 0 auto;
-
-    width: 100%;
-
-    display: grid;
-    place-items: center;
-
-    margin-top: clamp(6px, 1.6vh, 18px);
+.rocket-stage.is-awaiting-tap {
+    pointer-events: auto;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.fireworks-actions > .primary-button {
-    grid-area: 1 / 1;
+.rocket-stage.is-awaiting-tap:focus-visible {
+    outline: 2px solid rgba(255, 236, 180, 0.85);
+    outline-offset: 12px;
+    border-radius: 28px;
 }
 
-/* Soft glow behind the fireworks scene */
+/* Clean pulsing prompt right underneath the rockets — identical feel
+   to .lantern-hint on Scene 2. */
+
+.rocket-hint {
+
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 10px);
+    transform: translateX(-50%);
+
+    white-space: nowrap;
+
+    font-family: var(--font-body);
+    font-size: clamp(11px, 1.05vw, 13px);
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+
+    color: #fff2c8;
+    text-shadow:
+        0 2px 12px rgba(0, 0, 0, 0.85),
+        0 0 18px rgba(255, 214, 128, 0.5);
+
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+}
+
+.rocket-stage.is-awaiting-tap .rocket-hint {
+    opacity: 1;
+    animation: rocketHintPulse 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes rocketHintPulse {
+    from { opacity: 0.58; transform: translateX(-50%) translateY(0); }
+    to   { opacity: 1;    transform: translateX(-50%) translateY(-3px); }
+}
+
+/* Subtle warm glow behind the dark city fireworks scene */
 
 #fireworks-screen .fireworks-content::before {
 
     content: "";
     position: absolute;
 
-    width: min(78vw, 720px);
-    height: min(78vw, 720px);
+    width: min(72vw, 640px);
+    height: min(72vw, 640px);
 
     left: 50%;
-    top: 42%;
+    top: 44%;
 
     transform: translate(-50%, -50%);
 
-    background: radial-gradient(circle, rgba(150, 83, 255, 0.16), rgba(65, 90, 255, 0.07) 45%, transparent 72%);
+    background: radial-gradient(circle, rgba(255, 180, 110, 0.06), rgba(90, 120, 210, 0.04) 48%, transparent 74%);
 
     pointer-events: none;
     z-index: -1;
@@ -1068,11 +1109,15 @@ p {
 
 #gallery-screen {
     text-align: center;
+
+    /* Give the card table as much width as possible for bigger cards */
+    padding-left: clamp(10px, 1.6vw, 30px);
+    padding-right: clamp(10px, 1.6vw, 30px);
 }
 
 .gallery-content {
 
-    max-width: 1420px;
+    max-width: 1480px;
 
     display: flex;
     flex-direction: column;
@@ -1080,11 +1125,11 @@ p {
     gap: 14px;
 
     /* Shared card sizing for the box deck + played-card row (hero size) */
-    --card-w: clamp(190px, 15.8vw, 238px);
+    --card-w: clamp(220px, 17vw, 264px);
     --card-h: calc(var(--card-w) * 1.27);
-    --deck-w: clamp(212px, 17.5vw, 264px);
-    --fan-step: 0.58;
-    --col-pad: clamp(18px, 2vw, 28px);
+    --deck-w: clamp(248px, 19vw, 296px);
+    --fan-step: 0.52;
+    --col-pad: clamp(16px, 1.8vw, 26px);
 }
 
 /* ---------- The card table: active box + played-card row ---------- */
@@ -1099,9 +1144,9 @@ p {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: clamp(18px, 2.8vw, 36px);
+    gap: clamp(14px, 2vw, 30px);
 
-    padding: 8px 4px 10px;
+    padding: 6px 2px 8px;
 
     perspective: 1400px;
 }
@@ -1590,134 +1635,6 @@ p {
     font-size: 12px;
     color: var(--white-muted);
     text-shadow: 0 1px 10px rgba(9, 14, 74, 0.4);
-}
-
-/* Featured hanging memory card (gallery.js toggles .memory-visible)
-   Collapsed while hidden so the active box & collected cards sit
-   centered with maximum vertical space. */
-
-.featured-memory {
-    position: relative;
-    width: clamp(138px, 13.5vw, 176px);
-    height: 0;
-    margin-top: 0;
-    overflow: hidden;
-
-    opacity: 0;
-    transform: translateY(20px) scale(0.94);
-
-    transition:
-        opacity 0.9s ease,
-        height 0.7s cubic-bezier(0.2, 0.8, 0.2, 1),
-        margin-top 0.7s ease,
-        transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
-
-    pointer-events: none;
-}
-
-.featured-memory.memory-visible {
-    height: clamp(156px, 15.6vw, 198px);
-    margin-top: 6px;
-    overflow: visible;
-    opacity: 1;
-    transform: translateY(0) scale(1);
-}
-
-.featured-memory-thread {
-    position: absolute;
-    left: 50%;
-    top: 0;
-
-    width: 2px;
-    height: 18px;
-    margin-left: -1px;
-
-    background: linear-gradient(to bottom, #ffe0b0, #ffd08f);
-    box-shadow: 0 0 5px rgba(255, 220, 160, 0.4);
-}
-
-.featured-memory-heart {
-    position: absolute;
-    left: 50%;
-    top: 9px;
-
-    transform: translateX(-50%);
-
-    font-size: 20px;
-    line-height: 1;
-
-    color: #ffb5ca;
-    text-shadow: 0 0 12px rgba(255, 134, 183, 0.7);
-
-    z-index: 2;
-}
-
-.featured-memory-card {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 18px;
-    bottom: 0;
-
-    padding: 7px 7px 11px;
-
-    background: #fffdf7;
-    border-radius: 4px;
-
-    box-shadow:
-        0 18px 36px rgba(8, 10, 62, 0.42),
-        0 0 22px rgba(255, 224, 160, 0.24),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.5);
-
-    transform-origin: 50% 0;
-}
-
-/* Only sway while the featured memory is actually shown in the scene. */
-
-.featured-memory.memory-visible .featured-memory-card {
-    animation: featuredSway 4.6s ease-in-out infinite alternate;
-}
-
-.featured-memory-image {
-    position: relative;
-    width: 100%;
-    height: 100%;
-
-    overflow: hidden;
-    border-radius: 2px;
-
-    background: linear-gradient(140deg, #2a3c98, #6c3bb0 55%, #c98a4a);
-}
-
-.featured-memory-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.featured-memory-image::after {
-    content: "♡";
-    position: absolute;
-    inset: 0;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    font-size: 36px;
-    color: rgba(255, 240, 200, 0.8);
-
-    opacity: 0;
-    pointer-events: none;
-}
-
-.featured-memory-image.image-unavailable img { opacity: 0; }
-
-.featured-memory-image.image-unavailable::after { opacity: 1; }
-
-@keyframes featuredSway {
-    from { transform: rotate(-2.4deg); }
-    to   { transform: rotate(2.4deg); }
 }
 
 

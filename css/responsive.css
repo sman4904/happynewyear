@@ -17,13 +17,13 @@
 
     .welcome-content { max-width: 760px; }
     .gallery-content {
-        max-width: 1180px;
-        --card-w: clamp(160px, 15vw, 200px);
-        --deck-w: clamp(180px, 16.5vw, 224px);
-        --fan-step: 0.56;
+        max-width: 1240px;
+        --card-w: clamp(184px, 18vw, 220px);
+        --deck-w: clamp(208px, 20vw, 248px);
+        --fan-step: 0.54;
     }
 
-    .memory-gallery { gap: 22px; }
+    .memory-gallery { gap: 20px; }
 }
 
 
@@ -43,10 +43,10 @@
     .scene-title { font-size: clamp(30px, 5vw, 48px); }
 
     .gallery-content {
-        --card-w: clamp(128px, 13.8vw, 180px);
-        --deck-w: clamp(148px, 15.6vw, 202px);
-        --fan-step: 0.54;
-        --col-pad: 20px;
+        --card-w: clamp(136px, 17.2vw, 204px);
+        --deck-w: clamp(160px, 19.8vw, 232px);
+        --fan-step: 0.52;
+        --col-pad: 18px;
     }
 
     .memory-gallery {
@@ -124,16 +124,16 @@
 
     .gallery-content {
         max-width: 720px;
-        --card-w: clamp(112px, 17.5vw, 148px);
-        --deck-w: clamp(146px, 28vw, 186px);
-        --fan-step: 0.56;
-        --col-pad: 16px;
+        --card-w: clamp(104px, 21.5vw, 172px);
+        --deck-w: clamp(140px, 32vw, 208px);
+        --fan-step: 0.54;
+        --col-pad: 14px;
     }
 
     .memory-gallery {
         flex-direction: column;
         gap: 16px;
-        max-width: 680px;
+        max-width: 700px;
         padding: 8px 4px 10px;
     }
 
@@ -149,11 +149,6 @@
     }
 
     .memory-caption { font-size: clamp(14px, 2.5vw, 19px); }
-
-    .featured-memory.memory-visible {
-        width: clamp(140px, 25vw, 174px);
-        height: clamp(164px, 29vw, 204px);
-    }
 
     /* Champagne */
 
@@ -184,9 +179,9 @@
 @media (max-width: 620px) {
 
     .gallery-content {
-        --card-w: clamp(90px, 17vw, 118px);
-        --deck-w: clamp(132px, 31vw, 166px);
-        --fan-step: 0.52;
+        --card-w: clamp(100px, 21.5vw, 150px);
+        --deck-w: clamp(150px, 33vw, 196px);
+        --fan-step: 0.54;
         --col-pad: 12px;
     }
 
@@ -330,10 +325,10 @@
         width: 100%;
         max-width: 440px;
         gap: 10px;
-        --card-w: clamp(82px, 19.5vw, 102px);
-        --deck-w: clamp(128px, 35vw, 160px);
-        --fan-step: 0.5;
-        --col-pad: 10px;
+        --card-w: clamp(104px, 27.5vw, 128px);
+        --deck-w: clamp(150px, 42vw, 184px);
+        --fan-step: 0.4;
+        --col-pad: 8px;
     }
 
     .memory-gallery {
@@ -360,12 +355,6 @@
     .memory-date { font-size: 6.5px; letter-spacing: 0.12em; }
 
     .gallery-caption { font-size: 11px; }
-
-    .featured-memory.memory-visible {
-        width: clamp(126px, 36vw, 152px);
-        height: clamp(148px, 42vw, 178px);
-        margin-top: 2px;
-    }
 
     /* Sound toggle a touch smaller on phones */
     .sound-toggle { width: 40px; height: 40px; }
@@ -451,9 +440,9 @@
     .scene-title { font-size: 25px; }
 
     .gallery-content {
-        --card-w: 76px;
-        --deck-w: 118px;
-        --fan-step: 0.48;
+        --card-w: 98px;
+        --deck-w: 140px;
+        --fan-step: 0.4;
         --col-pad: 8px;
     }
 
@@ -469,7 +458,6 @@
 
     .memory-caption { font-size: 12px; }
     .memory-date    { font-size: 5.8px; }
-    .featured-memory.memory-visible { width: 120px; height: 142px; }
 
     #champagne-stage {
         --glass-w: clamp(66px, 20vw, 82px);
@@ -501,9 +489,9 @@
 
     .gallery-content {
         gap: 8px;
-        --card-w: 74px;
-        --deck-w: 108px;
-        --fan-step: 0.48;
+        --card-w: 96px;
+        --deck-w: 136px;
+        --fan-step: 0.4;
     }
 
     .memory-gallery {
@@ -536,19 +524,6 @@
         line-height: 1.3;
     }
 
-    .featured-memory.memory-visible {
-        width: 92px;
-        height: 108px;
-    }
-
-    .featured-memory-thread { height: 12px; }
-    .featured-memory-heart  { top: 6px; font-size: 16px; }
-
-    .featured-memory-card {
-        top: 12px;
-        padding: 5px 5px 7px;
-    }
-
     .gallery-caption { font-size: 10px; }
 
     #gallery-next-button { padding: 11px 18px; }
@@ -574,20 +549,13 @@
     .note-card    { padding: 18px 22px; margin: 6px 0; }
     .note-signature { margin-top: 14px; }
 
+    .fireworks-prompt { margin-top: 4px; gap: 6px; }
+    .fireworks-prompt-tap { padding: 7px 16px; }
+
     .promise-content { gap: 14px; }
     .wish-lines      { margin: 10px 0; }
 
     .gallery-content { gap: 10px; }
-
-    .featured-memory.memory-visible {
-        width: clamp(100px, 21vh, 128px);
-        height: clamp(114px, 24vh, 144px);
-        margin-top: 4px;
-    }
-
-    .featured-memory-thread { height: 14px; }
-    .featured-memory-heart  { top: 6px; font-size: 17px; }
-    .featured-memory-card   { top: 14px; padding: 5px 5px 8px; }
 
     .toast-content { gap: 14px; }
 
@@ -621,9 +589,9 @@
 @media (max-height: 720px) and (min-width: 621px) {
 
     .gallery-content {
-        --card-w: clamp(130px, min(14.5vw, 27vh), 224px);
-        --deck-w: clamp(148px, min(16.2vw, 30vh), 248px);
-        --fan-step: 0.56;
+        --card-w: clamp(130px, min(17vw, 27vh), 224px);
+        --deck-w: clamp(148px, min(19.5vw, 30vh), 252px);
+        --fan-step: 0.54;
         --col-pad: 22px;
     }
 
@@ -703,6 +671,15 @@
 
     .fireworks-intro { gap: 4px; }
 
+    .fireworks-prompt { margin-top: 2px; gap: 4px; }
+    .fireworks-prompt-lead { font-size: 7px; letter-spacing: 0.2em; }
+    .fireworks-prompt-tap {
+        padding: 5px 13px;
+        gap: 6px;
+        font-size: 9px;
+        letter-spacing: 0.1em;
+    }
+
     .fireworks-actions { margin-top: 4px; }
 
     /* Keep the decorative firework glow proportional to the short
@@ -730,18 +707,18 @@
 
     /* Landscape: keep box + played-card row side by side to save height */
     .gallery-content {
-        max-width: 860px;
+        max-width: 900px;
         gap: 6px;
-        --card-w: clamp(72px, 19.5vh, 106px);
-        --deck-w: clamp(78px, 21vh, 114px);
-        --fan-step: 0.54;
+        --card-w: clamp(88px, min(26vh, 15vw), 136px);
+        --deck-w: clamp(96px, min(28vh, 17vw), 144px);
+        --fan-step: 0.52;
         --col-pad: 10px;
     }
 
     .memory-gallery {
         flex-direction: row;
         gap: 12px;
-        max-width: 820px;
+        max-width: 860px;
         padding: 2px 4px 4px;
     }
 
@@ -768,7 +745,6 @@
     .memory-caption  { font-size: clamp(10px, 2.8vh, 13px); margin-top: 3px; }
     .memory-date     { font-size: 5.5px; margin-top: 1px; letter-spacing: 0.1em; }
     .memory-hint     { font-size: 8px; letter-spacing: 0.08em; }
-    .featured-memory { display: none; }
     .gallery-caption { font-size: 10px; }
 
     .toast-content { gap: 6px; }

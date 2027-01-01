@@ -87,8 +87,10 @@
         noteButton: $("#note-next-button"),
 
         // Fireworks
+        fireworksScreen: $("#fireworks-screen"),
         fireworksIntro: $("#fireworks-intro"),
-        fireworksLightButton: $("#fireworks-light-button"),
+        rocketStage: $("#rocket-stage"),
+        rocketHint: $("#rocket-hint"),
         fireworksButton: $("#fireworks-next-button"),
 
         // Promises
@@ -157,7 +159,6 @@
 
     const GATED_BUTTONS = [
         ELEMENTS.noteButton,
-        ELEMENTS.fireworksLightButton,
         ELEMENTS.fireworksButton,
         ELEMENTS.promiseButton,
         ELEMENTS.galleryButton,
@@ -427,50 +428,68 @@
     }
 
     /* =====================================================
-       11. SCENE 2 — FIREWORKS
-       The scene opens on the heading + the bundled rockets on
-       their pad with a "Light the rockets" button. Nothing flies
-       until the visitor presses it: the heading fades away, the
-       show plays, glow messages appear in the upper band, and
-       "Continue our story" unlocks only after the third message.
+       11. SCENE 2 — FIREWORKS (DARK CITY, TAP ONE BY ONE)
+       Each tap on the floating pill over the active rocket
+       launches that single rocket with real physics across
+       the dark city skyline. After the third rocket bursts
+       and its wish fades, the story moves automatically to
+       Scene 4 (Wishes & Promises).
     ===================================================== */
 
-    function enterFireworksScene() {
-        setButtonEnabled(ELEMENTS.fireworksButton, false);
+    const ROCKET_PROMPTS = [
+        "Tap the rocket to light it up",
+        "Tap again for the next rocket",
+        "One last tap"
+    ];
 
-        /* Every visit starts fresh: heading visible, lighter ready */
+    function showRocketTap(detail) {
+        const stage = ELEMENTS.rocketStage;
+        const hint = ELEMENTS.rocketHint;
+        if (!stage) return;
+
+        const idx = Number.isInteger(detail && detail.index) ? detail.index : 0;
+        const total = Number.isInteger(detail && detail.total) ? detail.total : 3;
+        const text = ROCKET_PROMPTS[idx] || "Tap the rocket to light it up";
+
+        if (hint) hint.textContent = text;
+        stage.setAttribute("aria-label", `${text} (${idx + 1} of ${total})`);
+        stage.classList.add("is-awaiting-tap");
+    }
+
+    function hideRocketTap() {
+        ELEMENTS.rocketStage?.classList.remove("is-awaiting-tap");
+    }
+
+    function enterFireworksScene() {
         ELEMENTS.fireworksIntro?.classList.remove("is-hidden");
-        setButtonEnabled(ELEMENTS.fireworksLightButton, true);
+        hideRocketTap();
 
         const armed = callModule("Fireworks3D", "arm");
 
         if (!armed) {
-            /* Engine without a preview state: light the show directly */
-            lightFireworks();
+            schedule(() => {
+                if (STATE.currentScene === CONFIG.scenes.fireworks) {
+                    navigateTo(CONFIG.scenes.promises);
+                }
+            }, 1400);
         }
     }
 
-    function lightFireworks() {
+    function lightNextRocket() {
         const index = CONFIG.scenes.fireworks;
-
         if (STATE.currentScene !== index) return;
 
-        const lightButton = ELEMENTS.fireworksLightButton;
+        const stage = ELEMENTS.rocketStage;
+        if (stage && !stage.classList.contains("is-awaiting-tap")) return;
 
-        /* Ignore repeat presses once the show has been lit */
-        if (lightButton && lightButton.disabled) return;
-
-        /* The heading text and the lighter button bow out in place */
+        hideRocketTap();
         ELEMENTS.fireworksIntro?.classList.add("is-hidden");
-        setButtonEnabled(lightButton, false);
 
-        const started = callModule("Fireworks3D", "start");
-
-        if (!started) {
-            /* Never leave the story stuck if the engine is missing */
+        const launched = callModule("Fireworks3D", "lightNext");
+        if (!launched) {
             schedule(() => {
                 if (STATE.currentScene === index) {
-                    setButtonEnabled(ELEMENTS.fireworksButton, true);
+                    navigateTo(CONFIG.scenes.promises);
                 }
             }, 1200);
         }
@@ -1289,6 +1308,10 @@
                 ELEMENTS.noteContent?.classList.remove("note-visible");
                 break;
 
+            case CONFIG.scenes.fireworks:
+                hideRocketTap();
+                break;
+
             case CONFIG.scenes.promises:
                 ELEMENTS.promiseContent?.classList.remove("animate");
                 break;
@@ -1350,9 +1373,17 @@
             navigateTo(CONFIG.scenes.fireworks);
         });
 
-        /* The lighter button is answered by the fuse hiss itself */
-        ELEMENTS.fireworksLightButton?.addEventListener("click", () => {
-            lightFireworks();
+        /* Just like the lantern: tap the rockets (or press Enter/Space)
+           to light them one by one! */
+        ELEMENTS.rocketStage?.addEventListener("click", event => {
+            event.stopPropagation();
+            lightNextRocket();
+        });
+        ELEMENTS.rocketStage?.addEventListener("keydown", event => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                lightNextRocket();
+            }
         });
 
         ELEMENTS.fireworksButton?.addEventListener("click", () => {
@@ -1387,10 +1418,20 @@
             revealNote();
         });
 
+        window.addEventListener("newyear:rocketready", event => {
+            if (STATE.currentScene !== CONFIG.scenes.fireworks) return;
+            showRocketTap(event.detail);
+        });
+
         window.addEventListener("newyear:fireworkscomplete", () => {
             if (STATE.currentScene !== CONFIG.scenes.fireworks) return;
-            setButtonEnabled(ELEMENTS.fireworksButton, true);
-            console.log("[Main] Fireworks complete — continue unlocked.");
+            hideRocketTap();
+            console.log("[Main] Fireworks complete — advancing automatically.");
+            schedule(() => {
+                if (STATE.currentScene === CONFIG.scenes.fireworks) {
+                    navigateTo(CONFIG.scenes.promises);
+                }
+            }, 900);
         });
 
         window.addEventListener("newyear:champagnecomplete", () => {
